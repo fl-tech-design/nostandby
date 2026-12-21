@@ -11,6 +11,7 @@ class DashboardScreen extends StatefulWidget {
     super.key,
     required this.client,
     required this.host,
+    required this.token,
     required this.onEditHost,
     required this.onDiscover,
     required this.onToken,
@@ -18,6 +19,7 @@ class DashboardScreen extends StatefulWidget {
 
   final ApiClient client;
   final String host;
+  final String token;
   final VoidCallback onEditHost;
   final Future<String?> Function() onDiscover;
   final Future<void> Function(String token) onToken;
@@ -99,6 +101,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _status = status;
         _error = null;
       });
+
+      // Ohne gespeichertes Token: jetzt holen. Der Status-Call klappt ohne
+      // Token nur, solange das Pairing-Fenster offen ist (Taster 4, 5 s).
+      if (widget.token.isEmpty) {
+        await _tryPair();
+      }
     } on TokenException {
       // Kein gueltiges Token: Pairing versuchen. Klappt, solange das
       // Pairing-Fenster offen ist (Taster 4 fuenf Sekunden halten).
@@ -235,7 +243,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ' · Timer ${status.timeoutSeconds} s',
         ),
         isThreeLine: true,
-        trailing: Text('v${status.firmware}', style: const TextStyle(fontSize: 12)),
+        trailing: Text(
+          'Steckdose\nv${status.firmware}',
+          textAlign: TextAlign.right,
+          style: const TextStyle(fontSize: 11),
+        ),
       ),
     );
   }

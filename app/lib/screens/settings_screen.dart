@@ -5,10 +5,16 @@ import '../models.dart';
 
 /// Schwellen, Timer und Kalibrierung
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.client, this.token = ''});
+  const SettingsScreen({
+    super.key,
+    required this.client,
+    this.token = '',
+    this.appVersion = '?',
+  });
 
   final ApiClient client;
   final String token;
+  final String appVersion;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -216,6 +222,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: _busy ? null : _calibrate,
                   icon: const Icon(Icons.straighten),
                   label: const Text('Kalibrieren'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text('Versionen',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    const Text('App (dieses Handy)'),
+                    Text('v${widget.appVersion}'),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    const Text('Steckdose (Firmware)'),
+                    Text(_status == null ? '–' : 'v${_status!.firmware}'),
+                  ],
                 ),
               ],
             ),

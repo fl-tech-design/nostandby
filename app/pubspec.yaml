@@ -1,7 +1,7 @@
 name: nostandby_app
 description: "NoStandby – Steuerung und Einrichtung der Standby-Steckdosenleiste"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.7
@@ -12,6 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.2.2
   shared_preferences: ^2.3.2
+  package_info_plus: ^8.1.2
 
 dev_dependencies:
   flutter_test:

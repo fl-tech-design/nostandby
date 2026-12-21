@@ -102,6 +102,7 @@ void handleStatus() {
   doc["standby_ma"] = settings::cfg.standbyMa;
   doc["on_ma"] = settings::cfg.onMa;
   doc["timeout_s"] = settings::cfg.timeoutS;
+  doc["pairing"] = pairingActive();
 
   JsonArray list = doc["sockets"].to<JsonArray>();
   for (uint8_t i = 0; i < SOCKET_COUNT; i++) {

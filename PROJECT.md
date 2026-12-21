@@ -1,7 +1,17 @@
 # Project Brain – NoStandby
 
 > Diese Datei ist die Kurzfassung des Projektstands für neue Chats/Sessions.
-> **Bitte bei jeder Änderung aktualisieren.** Stand: 2026-12-21, v0.1.0.
+> **Bitte bei jeder Änderung aktualisieren.** Stand: 2026-12-21.
+
+## Versionen (getrennt!)
+
+| Komponente | Version | Ort |
+|---|---|---|
+| **Firmware** (Steckdose) | **0.1.1** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
+| **App** (Handy) | **0.2.0** | `app/pubspec.yaml` (`0.2.0+2`), sichtbar in Einstellungen → Versionen |
+
+Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
+Nummer für App und Firmware.
 
 ## Was ist das?
 

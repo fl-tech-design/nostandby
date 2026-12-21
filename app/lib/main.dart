@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
@@ -17,14 +18,25 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final host = prefs.getString(kHostKey) ?? kSetupHost;
   final token = prefs.getString(kTokenKey) ?? '';
-  runApp(NoStandbyApp(initialHost: host, initialToken: token));
+  final info = await PackageInfo.fromPlatform();
+  runApp(NoStandbyApp(
+    initialHost: host,
+    initialToken: token,
+    appVersion: info.version,
+  ));
 }
 
 class NoStandbyApp extends StatefulWidget {
-  const NoStandbyApp({super.key, required this.initialHost, required this.initialToken});
+  const NoStandbyApp({
+    super.key,
+    required this.initialHost,
+    required this.initialToken,
+    required this.appVersion,
+  });
 
   final String initialHost;
   final String initialToken;
+  final String appVersion;
 
   @override
   State<NoStandbyApp> createState() => _NoStandbyAppState();
@@ -68,6 +80,7 @@ class _NoStandbyAppState extends State<NoStandbyApp> {
       home: HomeShell(
         host: _host,
         token: _token,
+        appVersion: widget.appVersion,
         onHostChanged: _changeHost,
         onTokenChanged: _changeToken,
       ),
@@ -80,12 +93,14 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.host,
     required this.token,
+    required this.appVersion,
     required this.onHostChanged,
     required this.onTokenChanged,
   });
 
   final String host;
   final String token;
+  final String appVersion;
   final Future<void> Function(String host) onHostChanged;
   final Future<void> Function(String token) onTokenChanged;
 
@@ -160,6 +175,7 @@ class _HomeShellState extends State<HomeShell> {
       DashboardScreen(
         client: _client,
         host: widget.host,
+        token: widget.token,
         onEditHost: _editHost,
         onDiscover: _discover,
         onToken: widget.onTokenChanged,
@@ -169,7 +185,7 @@ class _HomeShellState extends State<HomeShell> {
         onDiscover: _discover,
         onToken: widget.onTokenChanged,
       ),
-      SettingsScreen(client: _client, token: widget.token),
+      SettingsScreen(client: _client, token: widget.token, appVersion: widget.appVersion),
     ];
 
     return Scaffold(

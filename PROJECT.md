@@ -55,7 +55,7 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.1.0)
+## App (`app/`, Flutter, v0.2.1)
 
 `main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
 `api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
@@ -69,14 +69,16 @@ zurück auf ON.
 |---|---|
 | Relais schalten (API/App/Web) | ✅ API getestet (curl mit Token) |
 | WLAN-Provisioning (AP → Heimnetz) | ✅ funktioniert |
-| Token-Schutz, Pairing-Fenster, WLAN-Reset (Taster 4) | ✅ in v0.1.0 eingebaut |
+| Token-Schutz, Pairing-Fenster, WLAN-Reset (Taster 4) | ✅ seit Firmware 0.1.0 |
 | Discovery (IP automatisch finden) | ✅ eingebaut |
-| App holt Token automatisch bei 401 | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
+| App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
-| Versionen getrennt (Firmware 0.1.1 / App 0.2.1) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.2 / App 0.2.1) + Anzeige | ✅ |
+| Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
-| **Strommessung** | ❌ **kein Lastsignal** – Verdrahtung der Sensoren unklar |
+| **Strommessung** | ❌ **Sensoren messen denselben Strom** (Issue #9) |
+| Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
 | Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |
 
 ## Bekannte Probleme / offene Punkte

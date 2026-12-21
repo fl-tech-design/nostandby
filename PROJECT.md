@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.2** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.2.1** | `app/pubspec.yaml` (`0.2.1+3`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.3.0** | `app/pubspec.yaml` (`0.3.0+4`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -59,13 +59,16 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.2.1)
+## App (`app/`, Flutter, v0.3.0)
 
 `main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
 `api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
+`wifi_qr.dart` (Parser für Router-QR `WIFI:S:…;T:…;P:…;;`) ·
 `dashboard_screen.dart` (Polling 2 s, Schalter, Gerät suchen / Adresse / Token) ·
-`setup_screen.dart` (WLAN-Scan, Passwort mit Auge-Symbol, speichern → Discovery) ·
-`settings_screen.dart` (Schwellen, Timer, Kalibrierung, **API-Token anzeigen**).
+`setup_screen.dart` (WLAN-Scan, **QR-Code scannen** (nur Android), Passwort mit
+Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
+`mobile_scanner`) · `settings_screen.dart` (Schwellen, Timer, Kalibrierung,
+**API-Token anzeigen**).
 
 ## Aktueller Stand
 
@@ -78,9 +81,10 @@ zurück auf ON.
 | App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
-| Versionen getrennt (Firmware 0.1.2 / App 0.2.1) + Anzeige | ✅ |
+| WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · am Handy noch nicht erprobt |
+| Versionen getrennt (Firmware 0.1.2 / App 0.3.0) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
-| Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
+| Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
 | Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
 | Taster 1–3 → Steckdose 1–3 | ✅ 1:1 festgelegt (Issue #2) · 5-s-Halten-Logik noch nicht mit Last erprobt |
@@ -138,7 +142,7 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-WLAN-QR-Code (#3), Geräteliste (#4), GitHub Actions (#5),
+Geräteliste (#4), GitHub Actions (#5),
 Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 
@@ -147,5 +151,12 @@ Geschlossen: Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
 Taster-Zuordnung (#2) – 1:1-Mapping entschieden (T1→Dose 1, T2→Dose 2,
 T3→Dose 3, T4 = Pairing/Reset); die abweichende Zuordnung der alten Firmware
 (T2→D1, T3→D2, T4→D3) wurde bewusst verworfen.
+WLAN-QR-Code (#3) – in App 0.3.0 umgesetzt: `wifi_qr.dart` (Parser) +
+`qr_scan_screen.dart` (Kamera, `mobile_scanner`), Knopf im WLAN-Reiter nur auf
+Android; füllt SSID/Passwort, speichert nicht automatisch. Ticket am 22.12.2026
+neu gefasst: **Gerätetest offen** (Netzwerk löschen → Setup-AP → QR scannen →
+speichern); offener Punkt darin: nach „Zurücksetzen" soll die App automatisch
+auf `http://192.168.4.1` zurückfallen (+ Hinweis), und der Button „Zurücksetzen"
+soll ggf. „Netzwerk entfernen" heißen (mit Sicherheitsabfrage).
 
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

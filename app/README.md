@@ -36,7 +36,7 @@ Oben rechts über das Netzwerk-Symbol einstellbar, gespeichert in
 | Reiter | Inhalt |
 |---|---|
 | **Steckdosen** | Live-Status aller drei Steckdosen (mA, W, Zustand, Restzeit), Schalter, Fehlerhinweis bei fehlender Verbindung |
-| **WLAN** | Setup-Anleitung, Netzsuche, SSID/Passwort, Speichern & Neustart, Zurücksetzen |
+| **WLAN** | Setup-Anleitung, Netzsuche, **QR-Code vom Router scannen** (nur Android), SSID/Passwort, Speichern & Neustart, Zurücksetzen |
 | **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte |
 
 ## APK aufs Handy bringen
@@ -60,18 +60,36 @@ Auf dem Handy die Datei antippen → „Unbekannte Quellen zulassen" bestätigen
    verbunden bleiben).
 3. App öffnen → Reiter **WLAN** → **Suchen** → Heimnetz antippen →
    Passwort eingeben → **Speichern & Neustart**.
+   Statt tippen geht auch **QR-Code vom Router scannen** (nur Android, siehe unten).
 4. Der ESP startet neu und verbindet sich. Die neue IP steht im seriellen
    Log: `[wlan] verbunden mit "…", IP 192.168.x.y`
 5. Handy zurück ins Heimnetz. In der App oben rechts (Netzwerk-Symbol) die
    IP eintragen, z. B. `http://192.168.0.50`.
 6. Reiter **Steckdosen** zeigt Zustand, Strom und Restzeit.
 
+## WLAN-QR-Code vom Router scannen (nur Android)
+
+Im Reiter **WLAN** gibt es unter dem SSID-Feld den Knopf
+**QR-Code vom Router scannen**. Er öffnet die Kamera; der Code steht meist auf
+der Rückseite des Routers oder in der Router-App des Anbieters.
+
+- Gelesen wird das Standardformat `WIFI:S:<SSID>;T:<WPA|WEP|nopass>;P:<Passwort>;;`
+  (Parser: `lib/wifi_qr.dart`, Tests: `test/wifi_qr_test.dart`).
+- SSID und Passwort werden **nur in die Felder eingetragen** – gespeichert wird
+  erst mit **Speichern & Neustart**.
+- Fremde QR-Codes (Links, Produktcodes) werden ignoriert, der Scanner läuft weiter.
+- Der Knopf erscheint **nur auf Android**; das Paket `mobile_scanner`
+  unterstützt Linux/Windows nicht. Auf dem Linux-Desktop wird wie bisher
+  von Hand eingetragen.
+- Die APK wird dadurch ca. 3–10 MB größer (MLKit ist mit eingepackt, funktioniert
+  also ohne Play-Dienste-Download).
+
 ## Was die App kann
 
 | Reiter | Funktion |
 |---|---|
 | Steckdosen | Ein/Aus-Schalter, mA, W, Zustand, Grund, Restzeit bis Abschaltung, Warnung bei Messbereichsende |
-| WLAN | Netze suchen, SSID/Passwort speichern (Neustart), Zugangsdaten zurücksetzen |
+| WLAN | Netze suchen, QR-Code vom Router scannen (nur Android), SSID/Passwort speichern (Neustart), Zugangsdaten zurücksetzen |
 | Einstellungen | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung, aktuelle Messwerte |
 
 ## Wichtig beim Testen

@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../models.dart';
+import '../wifi_qr.dart';
+import 'qr_scan_screen.dart';
 
 /// WLAN einrichten: Gerät im Setup-Modus suchen, Netz wählen, speichern
 class SetupScreen extends StatefulWidget {
@@ -86,6 +90,28 @@ class _SetupScreenState extends State<SetupScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+  /// Öffnet die Kamera und übernimmt SSID/Passwort aus dem Router-QR-Code.
+  /// Es wird nur gefüllt – gespeichert wird erst über "Speichern & Neustart".
+  Future<void> _scanQr() async {
+    final WifiCredentials? credentials =
+        await Navigator.of(context).push<WifiCredentials>(
+      MaterialPageRoute<WifiCredentials>(
+        builder: (_) => const QrScanScreen(),
+      ),
+    );
+    if (credentials == null || !mounted) return;
+
+    setState(() {
+      _ssidController.text = credentials.ssid;
+      _passController.text = credentials.password;
+      _message = credentials.hidden
+          ? 'Aus QR-Code übernommen: "${credentials.ssid}" (verstecktes Netz). '
+              'Bitte prüfen und speichern.'
+          : 'Aus QR-Code übernommen: "${credentials.ssid}". '
+              'Bitte prüfen und speichern.';
+    });
+  }
+
   Future<void> _save() async {
     final ssid = _ssidController.text.trim();
     if (ssid.isEmpty) {
@@ -208,6 +234,22 @@ class _SetupScreenState extends State<SetupScreen> {
                     ),
                   ],
                 ),
+                if (Platform.isAndroid) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : _scanQr,
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: const Text('QR-Code vom Router scannen'),
+                    ),
+                  ),
+                  Text(
+                    'Übernimmt WLAN-Name und Passwort aus dem QR-Code des '
+                    'Routers (Aufkleber oder Router-App).',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 if (_networks.isNotEmpty)
                   SizedBox(

@@ -152,14 +152,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Keine Verbindung zu ${widget.host}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              (_error ?? '').contains('Token')
+                  ? 'Token fehlt oder ist falsch'
+                  : 'Keine Verbindung zu ${widget.host}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
             Text(_error ?? ''),
             const SizedBox(height: 8),
             const Text(
-              'Im Setup-Modus heißt das WLAN "NoStandby-Setup" '
-              '(Passwort: nostandby) und das Gerät ist unter http://192.168.4.1 erreichbar.',
+              'Token holen: an der Steckdose 5 s Taster 4 halten, dann '
+              '"Gerät suchen" tippen – Adresse und Token werden automatisch übernommen.',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'WLAN ändern: 12 s Taster 4 halten -> Setup-WLAN "NoStandby-Setup" '
+              '(Passwort: nostandby), dann Reiter WLAN.',
             ),
             const SizedBox(height: 8),
             Row(

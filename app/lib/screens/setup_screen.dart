@@ -32,6 +32,7 @@ class _SetupScreenState extends State<SetupScreen> {
   Map<String, dynamic>? _info;
   String? _message;
   bool _loading = false;
+  bool _showPassword = false;
 
   @override
   void initState() {
@@ -44,6 +45,15 @@ class _SetupScreenState extends State<SetupScreen> {
     _ssidController.dispose();
     _passController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant SetupScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Adresse hat sich geändert (z.B. nach "Gerät suchen") -> Info neu laden
+    if (oldWidget.client.baseUrl != widget.client.baseUrl) {
+      _loadInfo();
+    }
   }
 
   Future<void> _loadInfo() async {
@@ -223,8 +233,15 @@ class _SetupScreenState extends State<SetupScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _passController,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Passwort'),
+                  obscureText: !_showPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Passwort',
+                    suffixIcon: IconButton(
+                      icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                      tooltip: _showPassword ? 'Passwort verbergen' : 'Passwort anzeigen',
+                      onPressed: () => setState(() => _showPassword = !_showPassword),
+                    ),
+                  ),
                 ),
               ],
             ),

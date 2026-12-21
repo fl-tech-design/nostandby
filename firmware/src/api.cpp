@@ -18,6 +18,7 @@ namespace api {
 
 namespace {
 ESP8266WebServer server(80);
+uint32_t pairingUntil = 0;
 
 void sendJson(JsonDocument& doc, int code = 200) {
   String out;
@@ -43,6 +44,9 @@ bool authorized() {
   // dort laufen nur die Einrichtungs-Aufrufe (Scan, WLAN, Pairing).
   if (wificonfig::mode() == wificonfig::Mode::SETUP) return true;
 
+  // Pairing-Fenster (per Taster 4 ausgeloest): 60 s ohne Token
+  if (pairingActive()) return true;
+
   const String header = server.header("X-Token");
   if (header.length() > 0 && header == settings::cfg.apiToken) return true;
   if (server.hasArg("token") && server.arg("token") == settings::cfg.apiToken) return true;
@@ -60,10 +64,10 @@ void addProtected(const char* path, HTTPMethod method, std::function<void()> han
   });
 }
 
-// Pairing: liefert das Token - nur im Setup-Modus (eigener AP)
+// Pairing: liefert das Token - im Setup-Modus oder im Pairing-Fenster
 void handlePair() {
-  if (wificonfig::mode() != wificonfig::Mode::SETUP) {
-    sendError(403, "Pairing nur im Setup-Modus (AP) moeglich");
+  if (wificonfig::mode() != wificonfig::Mode::SETUP && !pairingActive()) {
+    sendError(403, "Pairing nur im Setup-Modus oder im Pairing-Fenster (Taster 4, 5 s)");
     return;
   }
   JsonDocument out;
@@ -310,6 +314,22 @@ void begin() {
 void task() {
   server.handleClient();
   wificonfig::task();
+}
+
+void startPairing(uint32_t durationMs) {
+  pairingUntil = millis() + durationMs;
+  Serial.printf("[pair] Pairing-Fenster offen fuer %lu s\n",
+                static_cast<unsigned long>(durationMs / 1000UL));
+}
+
+bool pairingActive() {
+  if (pairingUntil == 0) return false;
+  if (static_cast<int32_t>(millis() - pairingUntil) >= 0) {
+    pairingUntil = 0;
+    Serial.println("[pair] Pairing-Fenster geschlossen");
+    return false;
+  }
+  return true;
 }
 
 }  // namespace api

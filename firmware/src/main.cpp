@@ -58,6 +58,33 @@ void calibrateOffsets() {
 }
 }  // namespace
 
+bool pairingLatch = false;
+bool resetLatch = false;
+
+// Taster 4: 5 s = Pairing-Fenster (60 s), 12 s = WLAN-Zuruecksetzen (Setup-Modus)
+void handleButton4() {
+  const uint32_t hold = buttons::holdMs(3);
+
+  if (hold == 0) {
+    pairingLatch = false;
+    resetLatch = false;
+    return;
+  }
+
+  if (hold >= RESET_HOLD_MS && !resetLatch) {
+    resetLatch = true;
+    Serial.println("[reset] WLAN-Zugangsdaten loeschen -> Neustart im Setup-Modus");
+    settings::clearWifi();
+    delay(300);
+    ESP.restart();
+  }
+
+  if (hold >= BUTTON_HOLD_MS && !pairingLatch) {
+    pairingLatch = true;
+    api::startPairing(PAIRING_MS);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(100);
@@ -98,6 +125,7 @@ void loop() {
   if (now - lastButton >= BUTTON_INTERVAL_MS) {
     lastButton = now;
     buttons::task();
+    handleButton4();
   }
 
   if (now - lastMeasure >= MEASURE_INTERVAL_MS) {

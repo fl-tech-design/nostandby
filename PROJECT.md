@@ -1,0 +1,111 @@
+# Project Brain – NoStandby
+
+> Diese Datei ist die Kurzfassung des Projektstands für neue Chats/Sessions.
+> **Bitte bei jeder Änderung aktualisieren.** Stand: 2026-12-21, v0.1.0.
+
+## Was ist das?
+
+Selbstgebaute Steckdosenleiste auf **Wemos D1 Mini (ESP8266)** mit drei
+Schaltsteckdosen, drei Stromsensoren (ACS712 über CD74HC4051) und vier
+Tastern. Kernfunktion: Gerät per 5-s-Tastendruck einschalten; läuft nur
+Standby, schaltet die Leiste nach 120 s das Relais ab („NoStandby").
+Steuerung über eine Flutter-App im Heimnetz (kein Fernzugriff).
+
+## Hardware (am Gerät verifiziert)
+
+| Funktion | GPIO | D1 Mini | Hinweis |
+|---|---|---|---|
+| Mux S0/S1/S2 | 5 / 4 / 0 | D1 / D2 / D3 | CD74HC4051, E (INH) auf GND |
+| Mux OUT | A0 | A0 | |
+| Relais 1/2/3 | 12 / 13 / 15 | D6 / D7 / D8 | **active LOW**; D8 ist Boot-Pin (Relais 3 kann beim Boot kurz anziehen) |
+| LED | 16 | D0 | invertiert |
+| ESP | – | – | MAC `8c:aa:b5:78:22:5f`, 4 MB Flash, IP 192.168.1.225, WLAN yallo_0625527 |
+
+**Mux-Kanäle** (per `muxscan` geprüft): 0–3 = Taster 4/3/1/2 · **4, 6, 7 = ACS712** · 5 = tot (alte Firmware las dort „Sensor 2" → immer 0).
+
+**Taster:** 1–3 = Steckdose 1–3 (5 s halten = ein/aus) · **4 = Pairing (5 s) / WLAN-Reset (12 s)**.
+
+## Firmware (`firmware/`, PlatformIO, env `d1_mini`)
+
+`main.cpp` (Zeitplanung, Taster-4-Logik) · `config.h` (Pins/Schwellen) ·
+`mux` · `buttons` · `relays` (gestaffelt, active LOW) · `powermeter`
+(RMS um Offset, Offset-Tracking) · `standby` (Zustandsautomat OFF→PROBE→ON→TIMER) ·
+`settings` (LittleFS `/config.json`: WLAN, Token, Schwellen, Kalibrierung) ·
+`wificonfig` (Setup-AP + Captive Portal / STA, mDNS `nostandby.local`) ·
+`discovery` (UDP 4210, Broadcast `NOSTANDBY?` → JSON mit IP) ·
+`api` + `webui.h` (JSON-API, Token, Pairing-Fenster).
+
+**API:** `/api/info` (frei) · `/api/pair` (nur Setup-AP oder Pairing-Fenster) ·
+alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`,
+`buttontest`, `sensormap`.
+
+**Zustände je Steckdose:** OFF → (Taste 5 s) PROBE (10 s Blindfenster) → ON →
+(I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
+zurück auf ON.
+
+## App (`app/`, Flutter, v0.1.0)
+
+`main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
+`api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
+`dashboard_screen.dart` (Polling 2 s, Schalter, Gerät suchen / Adresse / Token) ·
+`setup_screen.dart` (WLAN-Scan, Passwort mit Auge-Symbol, speichern → Discovery) ·
+`settings_screen.dart` (Schwellen, Timer, Kalibrierung, **API-Token anzeigen**).
+
+## Aktueller Stand
+
+| Funktion | Status |
+|---|---|
+| Relais schalten (API/App/Web) | ✅ API getestet (curl mit Token) |
+| WLAN-Provisioning (AP → Heimnetz) | ✅ funktioniert |
+| Token-Schutz, Pairing-Fenster, WLAN-Reset (Taster 4) | ✅ in v0.1.0 eingebaut |
+| Discovery (IP automatisch finden) | ✅ eingebaut, **am Handy noch nicht bestätigt** |
+| App zeigt Steckdosen | ⚠️ braucht Token (Taster 4, 5 s → „Gerät suchen") |
+| Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
+| **Strommessung** | ❌ **kein Lastsignal** – Verdrahtung der Sensoren unklar |
+| Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |
+
+## Bekannte Probleme / offene Punkte
+
+1. **Kein Laststrom messbar**: Weder 7-W-Heißklebepistole noch Ladegeräte
+   erzeugten einen Ausschlag. Vermutung: Sensoren liegen nicht in den
+   Steckdosenzweigen (Verdrahtung prüfen!) oder Lasten waren zu klein
+   (Ladegeräte im Leerlauf, Heißklebepistole mit Thermostat).
+2. **Sensor-Typ unbekannt** (5/20/30 A) → `countsPerAmp` ist Annahme 31,97.
+   Bestimmung: Aufdruck `ACS712ELCTR-xxA` oder Kalibrierung (59/32/21 counts/A).
+3. **Offset-Drift**: Bei Relais aus zeigt `/api/status` 90–145 mA
+   (Rohwert 856 vs. Offset 852). Offset-Tracking läuft nur bei Relais AUS.
+4. Reichweite: ADC sättigt bei ~5,4 A (20-A-Typ, kein Spannungsteiler).
+5. Messbereich/Auflösung: 31 mA/Count; mit Mittelung ~3 mA. Für feine
+   Standby-Erkennung wäre ADS1115 (16 Bit) nötig – liegt auf Eis.
+
+## Build & Flashen
+
+```bash
+# USB durchreichen (Windows-Admin bzw. UAC):
+nostandby/tools/attach-usb.cmd
+# Firmware:
+cd firmware && ~/.platformio/penv/bin/pio run -e d1_mini -t upload
+# Log: python3 tools/boot_probe.py   (Reset + 74880/115200 Baud)
+# App:
+cd app && flutter analyze && flutter test && flutter build apk --release
+# APK aufs Handy: adb connect <ip>:<port> && adb install -r build/.../app-release.apk
+```
+
+## Sicherheit
+
+- Kein Fernzugriff: nur LAN, kein Port-Forwarding, keine Cloud/Telemetrie.
+- API-Token (`X-Token`, 32 Hex) in `/config.json`; Pairing nur im Setup-AP
+  oder nach 5 s Taster 4 (physischer Zugriff).
+- HTTP statt HTTPS (bewusst, lokales Netz). Setup-AP: `NoStandby-Setup` / `nostandby`.
+- `legacy/` (alte .ino mit Klartext-Passwörtern) ist **nicht** im Repo.
+
+## Backlog
+
+- WLAN-QR-Code in der App scannen (Router-QR) → SSID/Passwort füllen
+- GitHub Actions: `pio run` + `flutter analyze/test`
+- Releases mit `firmware.bin` + APK
+- Verdrahtung der Stromsensoren klären, Typ bestimmen, kalibrieren
+- Offset-Drift kompensieren (z. B. Offset bei Relais AN messen)
+- Taster-Zuordnung verifizieren
+- iOS-Build (nur auf macOS/CI möglich) – `ios/`-Projekt kann hier erzeugt werden
+- Screenshots in die README, GitHub-Topics

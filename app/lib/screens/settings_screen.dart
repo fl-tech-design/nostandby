@@ -46,6 +46,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant SettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Token oder Adresse neu -> Einstellungen neu laden
+    if (oldWidget.token != widget.token ||
+        oldWidget.client.baseUrl != widget.client.baseUrl) {
+      _load();
+    }
+  }
+
   Future<void> _load() async {
     try {
       final status = await widget.client.status();
@@ -250,6 +260,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Text('Steckdose (Firmware)'),
                     Text(_status == null ? '–' : 'v${_status!.firmware}'),
                   ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Aktualisieren'),
                 ),
               ],
             ),

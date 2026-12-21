@@ -8,7 +8,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.1** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.2.0** | `app/pubspec.yaml` (`0.2.0+2`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.2.1** | `app/pubspec.yaml` (`0.2.1+3`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -71,6 +71,8 @@ zurück auf ON.
 | Discovery (IP automatisch finden) | ✅ eingebaut |
 | App holt Token automatisch bei 401 | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
+| Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
+| Versionen getrennt (Firmware 0.1.1 / App 0.2.1) + Anzeige | ✅ |
 | Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
 | **Strommessung** | ❌ **kein Lastsignal** – Verdrahtung der Sensoren unklar |
 | Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |

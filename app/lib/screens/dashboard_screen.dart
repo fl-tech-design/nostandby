@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../models.dart';
+import '../widgets/sparkline.dart';
 
 /// Übersicht der drei Steckdosen mit Live-Werten
 class DashboardScreen extends StatefulWidget {
@@ -34,6 +35,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _busy = false;
   bool _discovering = false;
   Timer? _timer;
+
+  /// Verlauf der letzten 30 s (15 Punkte bei 2-s-Polling) je Steckdose
+  final Map<int, List<double>> _history = <int, List<double>>{};
+  static const int _historyPoints = 15;
 
   Future<void> _editToken() async {
     final controller = TextEditingController();
@@ -100,6 +105,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _status = status;
         _error = null;
+        for (final socket in status.sockets) {
+          final history = _history.putIfAbsent(socket.id, () => <double>[]);
+          history.add(socket.milliAmps);
+          if (history.length > _historyPoints) history.removeAt(0);
+        }
       });
 
       // Ohne gespeichertes Token: jetzt holen. Der Status-Call klappt ohne
@@ -296,6 +306,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 'Abschaltung in ${socket.leftSeconds} s',
                 style: TextStyle(color: scheme.tertiary),
               ),
+            const SizedBox(height: 8),
+            if ((_history[socket.id]?.length ?? 0) > 1) ...<Widget>[
+              Sparkline(values: _history[socket.id]!),
+              Text(
+                'Verlauf 30 s (mA)',
+                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               'Rohwert ${socket.raw} · Nullpunkt ${socket.offset} · '

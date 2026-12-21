@@ -135,11 +135,12 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   oder App → Einstellungen. Geräte-IP per UDP-Discovery (Port 4210) oder
   `nostandby.local`; im Heimnetz aktuell 192.168.1.225 (DHCP).
 
-## Backlog (GitHub Issues #1–#9)
+## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 WLAN-QR-Code (#3), Geräteliste (#4), GitHub Actions (#5),
-Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**.
+Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
+**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 
 Geschlossen: Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
 (Annahme 20 A bleibt), Sensoren werden voraussichtlich ersetzt.

@@ -107,14 +107,17 @@ void handleStatus() {
   JsonArray list = doc["sockets"].to<JsonArray>();
   for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
     const standby::Info info = standby::info(i);
+    const bool relayOn = relays::actual(i);
     JsonObject entry = list.add<JsonObject>();
     entry["id"] = i + 1;
-    entry["relay"] = relays::actual(i);
+    entry["relay"] = relayOn;
     entry["state"] = info.stateName;
     entry["reason"] = info.reason;
     entry["left_s"] = info.secondsLeft;
-    entry["ma"] = round1(powermeter::amps(i) * 1000.0f);
-    entry["w"] = round1(powermeter::watts(i));
+    // Bei ausgeschaltetem Relais kann kein Strom fliessen -> 0 anzeigen.
+    // (Der Messwert waere sonst nur Nullpunkt-Drift/Geisterstrom.)
+    entry["ma"] = relayOn ? round1(powermeter::amps(i) * 1000.0f) : 0.0;
+    entry["w"] = relayOn ? round1(powermeter::watts(i)) : 0.0;
     entry["raw"] = powermeter::meanRaw(i);
     entry["offset"] = powermeter::offset(i);
     entry["cpa"] = round1(powermeter::countsPerAmp(i) * 100.0f) / 100.0f;

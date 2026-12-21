@@ -7,7 +7,7 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Firmware** (Steckdose) | **0.1.1** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
+| **Firmware** (Steckdose) | **0.1.2** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
 | **App** (Handy) | **0.2.1** | `app/pubspec.yaml` (`0.2.1+3`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
@@ -112,13 +112,9 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 - HTTP statt HTTPS (bewusst, lokales Netz). Setup-AP: `NoStandby-Setup` / `nostandby`.
 - `legacy/` (alte .ino mit Klartext-Passwörtern) ist **nicht** im Repo.
 
-## Backlog
+## Backlog (GitHub Issues #1–#8)
 
-- WLAN-QR-Code in der App scannen (Router-QR) → SSID/Passwort füllen
-- GitHub Actions: `pio run` + `flutter analyze/test`
-- Releases mit `firmware.bin` + APK
-- Verdrahtung der Stromsensoren klären, Typ bestimmen, kalibrieren
-- Offset-Drift kompensieren (z. B. Offset bei Relais AN messen)
-- Taster-Zuordnung verifizieren
-- iOS-Build (nur auf macOS/CI möglich) – `ios/`-Projekt kann hier erzeugt werden
-- Screenshots in die README, GitHub-Topics
+Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
+Strommessung/Drift/Kalibrierung (#1), Taster-Zuordnung (#2), WLAN-QR-Code (#3),
+Geräteliste (#4), GitHub Actions (#5), Releases (#6), iOS (#7), README/Topics (#8).
+Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

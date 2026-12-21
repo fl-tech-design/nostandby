@@ -1,7 +1,9 @@
 # Project Brain – NoStandby
 
-> Diese Datei ist die Kurzfassung des Projektstands für neue Chats/Sessions.
-> **Bitte bei jeder Änderung aktualisieren.** Stand: 2026-12-21.
+> **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
+> Änderung aktuell (Versionen, Stand, Probleme, Issues). Wer hier neu
+> einsteigt: erst diese Datei lesen, dann loslegen – der Rest des Repos muss
+> nur bei Bedarf nachgeschaut werden. Stand: 2026-12-21.
 
 ## Versionen (getrennt!)
 
@@ -79,14 +81,20 @@ zurück auf ON.
 
 ## Bekannte Probleme / offene Punkte
 
-1. **Kein Laststrom messbar**: Weder 7-W-Heißklebepistole noch Ladegeräte
-   erzeugten einen Ausschlag. Vermutung: Sensoren liegen nicht in den
-   Steckdosenzweigen (Verdrahtung prüfen!) oder Lasten waren zu klein
-   (Ladegeräte im Leerlauf, Heißklebepistole mit Thermostat).
+1. **Sensoren messen denselben Strom (Issue #9)** – *das größte offene Problem*:
+   Tablet am Ladegerät an Steckdose 1 → 91,9 mA. Sobald Steckdose 2/3
+   ebenfalls eingeschaltet sind, zeigen **alle drei Sensoren ~108 mA** –
+   egal, wo die Last hängt. Im `sensormap`-Test stiegen alle drei Kanäle bei
+   **jedem** Relais gleichzeitig. → Die drei ACS712 sitzen offenbar in der
+   gemeinsamen Zuleitung (in Reihe/parallel), nicht in den einzelnen
+   Steckdosenzweigen. **Eine Standby-Erkennung pro Steckdose ist erst nach
+   Korrektur der Verdrahtung möglich** (jeder Sensor in den Zweig seiner
+   Steckdose: Relais → Sensor → Buchse).
 2. **Sensor-Typ unbekannt** (5/20/30 A) → `countsPerAmp` ist Annahme 31,97.
    Bestimmung: Aufdruck `ACS712ELCTR-xxA` oder Kalibrierung (59/32/21 counts/A).
-3. **Offset-Drift**: Bei Relais aus zeigt `/api/status` 90–145 mA
-   (Rohwert 856 vs. Offset 852). Offset-Tracking läuft nur bei Relais AUS.
+3. **Offset-Drift**: Rohwert 853–856 gegen Offset 853 → 30–55 mA „Geisterstrom"
+   bei Relais AN (bei AUS seit 0.1.2 auf 0 gesetzt). Offset-Tracking läuft nur
+   bei Relais AUS.
 4. Reichweite: ADC sättigt bei ~5,4 A (20-A-Typ, kein Spannungsteiler).
 5. Messbereich/Auflösung: 31 mA/Count; mit Mittelung ~3 mA. Für feine
    Standby-Erkennung wäre ADS1115 (16 Bit) nötig – liegt auf Eis.
@@ -111,10 +119,14 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   oder nach 5 s Taster 4 (physischer Zugriff).
 - HTTP statt HTTPS (bewusst, lokales Netz). Setup-AP: `NoStandby-Setup` / `nostandby`.
 - `legacy/` (alte .ino mit Klartext-Passwörtern) ist **nicht** im Repo.
+- **Token nicht im Repo** (public): holen per Serial-Log (`[cfg] API-Token: …`)
+  oder App → Einstellungen. Geräte-IP per UDP-Discovery (Port 4210) oder
+  `nostandby.local`; im Heimnetz aktuell 192.168.1.225 (DHCP).
 
-## Backlog (GitHub Issues #1–#8)
+## Backlog (GitHub Issues #1–#9)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 Strommessung/Drift/Kalibrierung (#1), Taster-Zuordnung (#2), WLAN-QR-Code (#3),
-Geräteliste (#4), GitHub Actions (#5), Releases (#6), iOS (#7), README/Topics (#8).
+Geräteliste (#4), GitHub Actions (#5), Releases (#6), iOS (#7), README/Topics (#8),
+**Sensoren messen denselben Strom (#9)**.
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

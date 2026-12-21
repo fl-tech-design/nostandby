@@ -141,12 +141,14 @@ Erwartung bei `adctest` (Relais aus): `mean` ≈ 850, `rms` klein (< 3).
 - Beim Boot wird der Nullpunkt neu bestimmt (Relais sind aus, es fließt kein
   Strom) und gespeichert.
 - `countsPerAmp` wird per Kalibrierung mit bekannter Last ermittelt
-  (Standardwert 31,97 entspricht ACS712-20A / 100 mV pro Ampere).
+  (Standardwert 31,97 entspricht ACS712-20A / 100 mV pro Ampere). Der
+  Sensor-Typ wird nicht weiter verfolgt; die Sensoren werden voraussichtlich
+  durch ein genaueres Modell ersetzt (Issue #1 geschlossen).
 
-**Grenzen:** ADC sättigt bei ~6 A (Offset 852 → 1023 Counts). Auflösung nach
-Oversampling ~5–10 mA. Für feinere Messung wäre ein ADS1115 (16 bit, I2C)
-nötig – dann müssten die Select-Leitungen von D1/D2 auf D5/D4 umziehen
-(I2C braucht D1/D2).
+**Grenzen:** ADC sättigt bei ~5,4 A (Offset 852 → 1023 Counts, 20-A-Annahme).
+Auflösung nach Oversampling ~5–10 mA. Für feinere Messung wäre ein ADS1115
+(16 bit, I2C) nötig – dann müssten die Select-Leitungen von D1/D2 auf D5/D4
+umziehen (I2C braucht D1/D2).
 
 ## Konfiguration
 

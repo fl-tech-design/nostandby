@@ -81,8 +81,10 @@ Auf dem Handy die Datei antippen → „Unbekannte Quellen zulassen" bestätigen
 - **Ohne Last schaltet die Automatik ab:** Taste 5 s halten → Relais an →
   nach 10 s Messfenster → kein Strom erkannt → nach 120 s wieder aus.
   Das ist die gewünschte No-Standby-Funktion, kein Fehler.
-- **Die Stromwerte sind unkalibriert** (Sensor-Typ nicht verifiziert) –
-  mA/W sind Schätzwerte, bis eine Kalibrierung mit bekannter Last erfolgt.
+- **Stromwerte sind kalibrierbar:** Standard 31,97 counts/A (Annahme
+  ACS712-20A). Mit einer Referenzlast lässt sich der Wert unter
+  **Einstellungen → Kalibrierung** feinjustieren; ohne Kalibrierung sind
+  mA/W Schätzwerte.
 
 
 1. Am Handy das WLAN **`NoStandby-Setup`** wählen (Passwort `nostandby`).

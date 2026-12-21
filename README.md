@@ -79,9 +79,11 @@ OFF ──(Taste 5 s)──► PROBE (10 s Blindfenster für Einschaltstrom)
 
 ## Bekannte Hardware-Grenzen
 
-- **Sensor-Typ nicht bestätigt:** Annahme **ACS712-20A** (100 mV/A ≈ 31,97
-  counts/A). Bestimmen über den Aufdruck `ACS712ELCTR-xxA` oder per
-  Kalibrierung: 59 counts/A = 5-A-Typ, 32 = 20-A-Typ, 21 = 30-A-Typ.
+- **Sensor-Typ:** Annahme **ACS712-20A** (100 mV/A ≈ 31,97 counts/A). Die
+  Typbestimmung wird nicht weiter verfolgt – die Stromsensoren werden
+  voraussichtlich durch ein genaueres Modell ersetzt. Kalibrierung mit
+  bekannter Referenzlast ist in der App möglich
+  (Einstellungen → Kalibrierung).
 - **Messbereich endet bei ca. 5,4 A** (Offset ≈ 852 Counts, ADC-Maximum 1023 →
   (1023 − 852) / 31,97 ≈ 5,35 A, gilt für die 20-A-Annahme). Darüber zeigt die
   App „Messbereich überschritten“ statt einer Wattzahl. Für die

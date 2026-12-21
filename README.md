@@ -79,9 +79,13 @@ OFF ──(Taste 5 s)──► PROBE (10 s Blindfenster für Einschaltstrom)
 
 ## Bekannte Hardware-Grenzen
 
-- **Messbereich endet bei ca. 6 A** (ACS712-20A an 5 V, Offset ≈ 852 Counts,
-  ADC-Maximum 1023). Darüber zeigt die App „Messbereich überschritten“ statt
-  einer Wattzahl. Für die Standby-Erkennung ist das unkritisch.
+- **Sensor-Typ nicht bestätigt:** Annahme **ACS712-20A** (100 mV/A ≈ 31,97
+  counts/A). Bestimmen über den Aufdruck `ACS712ELCTR-xxA` oder per
+  Kalibrierung: 59 counts/A = 5-A-Typ, 32 = 20-A-Typ, 21 = 30-A-Typ.
+- **Messbereich endet bei ca. 5,4 A** (Offset ≈ 852 Counts, ADC-Maximum 1023 →
+  (1023 − 852) / 31,97 ≈ 5,35 A, gilt für die 20-A-Annahme). Darüber zeigt die
+  App „Messbereich überschritten“ statt einer Wattzahl. Für die
+  Standby-Erkennung ist das unkritisch.
 - **Auflösung** durch Oversampling (48 Samples/Kanal, RMS) etwa 5–10 mA.
   Standby unter ~5 W ist grenzwertig erkennbar; ab ~10–15 W zuverlässig.
   Wenn feinere Messung nötig wird: ADS1115 nachrüsten (siehe `firmware/README.md`).

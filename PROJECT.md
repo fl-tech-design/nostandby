@@ -77,7 +77,7 @@ zurück auf ON.
 | Versionen getrennt (Firmware 0.1.2 / App 0.2.1) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
-| **Strommessung** | ❌ **Sensoren messen denselben Strom** (Issue #9) |
+| **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Kalibrierung vorhanden, Sensor-Typ + Nullpunkt-Nachweis offen (Issue #1) |
 | Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
 | Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |
 
@@ -92,11 +92,18 @@ zurück auf ON.
    Steckdosenzweigen. **Eine Standby-Erkennung pro Steckdose ist erst nach
    Korrektur der Verdrahtung möglich** (jeder Sensor in den Zweig seiner
    Steckdose: Relais → Sensor → Buchse).
-2. **Sensor-Typ unbekannt** (5/20/30 A) → `countsPerAmp` ist Annahme 31,97.
-   Bestimmung: Aufdruck `ACS712ELCTR-xxA` oder Kalibrierung (59/32/21 counts/A).
-3. **Offset-Drift**: Rohwert 853–856 gegen Offset 853 → 30–55 mA „Geisterstrom"
-   bei Relais AN (bei AUS seit 0.1.2 auf 0 gesetzt). Offset-Tracking läuft nur
-   bei Relais AUS.
+2. **Sensor-Typ unbekannt** (5/20/30 A) → `countsPerAmp` ist Annahme 31,97
+   (Issue #1). Bestimmung: Aufdruck `ACS712ELCTR-xxA` oder Kalibrierung
+   (59/32/21 counts/A). Indiz für 20 A: Sättigung bei ~5,4 A entspricht
+   (1023 − 852) / 31,97 ≈ 5,35 A.
+3. **Nullpunkt/Geisterstrom** (Issue #1): Seit Firmware 0.1.2 wird der Offset
+   bei jedem Boot aus dem gemessenen Rohwert übernommen (`main.cpp`,
+   `calibrateOffsets`) und bei Relais AUS laufend nachgeführt (`standby.cpp` →
+   `powermeter::trackOffset`); `/api/status` liefert bei AUS `ma = w = 0`,
+   `raw`/`offset`/`cpa`/`sat` bleiben sichtbar. Kalibrierung mit bekannter Last
+   ist vorhanden (`POST /api/calibrate`, App → Einstellungen → Kalibrierung).
+   Offen: Nachweis der Stabilität über längere Laufzeit (raw vs. offset nach
+   30–60 min bei AUS).
 4. Reichweite: ADC sättigt bei ~5,4 A (20-A-Typ, kein Spannungsteiler).
 5. Messbereich/Auflösung: 31 mA/Count; mit Mittelung ~3 mA. Für feine
    Standby-Erkennung wäre ADS1115 (16 Bit) nötig – liegt auf Eis.
@@ -128,7 +135,7 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#9)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-Strommessung/Drift/Kalibrierung (#1), Taster-Zuordnung (#2), WLAN-QR-Code (#3),
+Strommessung: Sensor-Typ, Nullpunkt-Nachweis (#1), Taster-Zuordnung (#2), WLAN-QR-Code (#3),
 Geräteliste (#4), GitHub Actions (#5), Releases (#6), iOS (#7), README/Topics (#8),
 **Sensoren messen denselben Strom (#9)**.
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

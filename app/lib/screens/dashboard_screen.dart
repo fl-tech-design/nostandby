@@ -1,0 +1,265 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../api_client.dart';
+import '../models.dart';
+
+/// Übersicht der drei Steckdosen mit Live-Werten
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({
+    super.key,
+    required this.client,
+    required this.host,
+    required this.onEditHost,
+    required this.onDiscover,
+    required this.onToken,
+  });
+
+  final ApiClient client;
+  final String host;
+  final VoidCallback onEditHost;
+  final Future<String?> Function() onDiscover;
+  final Future<void> Function(String token) onToken;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  DeviceStatus? _status;
+  String? _error;
+  bool _busy = false;
+  bool _discovering = false;
+  Timer? _timer;
+
+  Future<void> _editToken() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('API-Token'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Token',
+            helperText: 'In der App auf dem ersten Handy: Einstellungen → API-Token',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && result.isNotEmpty) {
+      await widget.onToken(result);
+      await _refresh();
+    }
+  }
+
+  Future<void> _discover() async {
+    setState(() => _discovering = true);
+    final url = await widget.onDiscover();
+    if (!mounted) return;
+    setState(() => _discovering = false);
+
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kein Gerät gefunden – ist das Handy im gleichen WLAN wie die Steckdose?'),
+        ),
+      );
+    } else {
+      await _refresh();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final status = await widget.client.status();
+      if (!mounted) return;
+      setState(() {
+        _status = status;
+        _error = null;
+      });
+    } on Exception catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _toggle(SocketStatus socket) async {
+    setState(() => _busy = true);
+    try {
+      await widget.client.setSocket(socket.id, !socket.relay);
+      await _refresh();
+    } on Exception catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Schalten fehlgeschlagen: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+
+    if (status == null && _error == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          if (_error != null) _buildErrorCard(),
+          if (status != null) ...<Widget>[
+            _buildDeviceCard(status),
+            const SizedBox(height: 12),
+            ...status.sockets.map((SocketStatus s) => _buildSocketCard(s)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorCard() {
+    return Card(
+      color: Theme.of(context).colorScheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Keine Verbindung zu ${widget.host}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(_error ?? ''),
+            const SizedBox(height: 8),
+            const Text(
+              'Im Setup-Modus heißt das WLAN "NoStandby-Setup" '
+              '(Passwort: nostandby) und das Gerät ist unter http://192.168.4.1 erreichbar.',
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                FilledButton.icon(
+                  onPressed: _discovering ? null : _discover,
+                  icon: const Icon(Icons.search),
+                  label: Text(_discovering ? 'Suche ...' : 'Gerät suchen'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: widget.onEditHost,
+                  child: const Text('Adresse'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: _editToken,
+                  child: const Text('Token'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeviceCard(DeviceStatus status) {
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          status.isSetupMode ? Icons.wifi_tethering : Icons.wifi,
+          color: status.isSetupMode ? Colors.orange : null,
+        ),
+        title: Text(status.isSetupMode ? 'Setup-Modus aktiv' : 'Verbunden'),
+        subtitle: Text(
+          'IP ${status.ip}'
+          '${status.rssi != 0 ? ' · ${status.rssi} dBm' : ''}'
+          '\nStandby < ${status.standbyMilliAmps} mA · Betrieb > ${status.onMilliAmps} mA'
+          ' · Timer ${status.timeoutSeconds} s',
+        ),
+        isThreeLine: true,
+        trailing: Text('v${status.firmware}', style: const TextStyle(fontSize: 12)),
+      ),
+    );
+  }
+
+  Widget _buildSocketCard(SocketStatus socket) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = socket.relay;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.power, color: active ? scheme.primary : scheme.outline),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Steckdose ${socket.id}',
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                Switch(
+                  value: active,
+                  onChanged: _busy ? null : (_) => _toggle(socket),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(socket.stateLabel),
+            Text(
+              socket.reasonLabel,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            if (socket.saturated)
+              Text(
+                'Messbereich überschritten – Last über ~6 A',
+                style: TextStyle(color: scheme.error),
+              )
+            else
+              Text('${socket.milliAmps.toStringAsFixed(0)} mA · '
+                  '${socket.watts.toStringAsFixed(1)} W'),
+            if (socket.leftSeconds > 0)
+              Text(
+                'Abschaltung in ${socket.leftSeconds} s',
+                style: TextStyle(color: scheme.tertiary),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              'Rohwert ${socket.raw} · Nullpunkt ${socket.offset} · '
+              'Kalibrierung ${socket.countsPerAmp.toStringAsFixed(1)}',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

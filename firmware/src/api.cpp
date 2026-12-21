@@ -1,0 +1,315 @@
+#include "api.h"
+
+#include <ArduinoJson.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+#include <functional>
+
+#include "config.h"
+#include "powermeter.h"
+#include "relays.h"
+#include "settings.h"
+#include "standby.h"
+#include "webui.h"
+#include "wificonfig.h"
+
+namespace api {
+
+namespace {
+ESP8266WebServer server(80);
+
+void sendJson(JsonDocument& doc, int code = 200) {
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(code, "application/json", out);
+}
+
+void sendError(int code, const char* message) {
+  JsonDocument doc;
+  doc["ok"] = false;
+  doc["error"] = message;
+  sendJson(doc, code);
+}
+
+float round1(float value) {
+  return roundf(value * 10.0f) / 10.0f;
+}
+
+bool authorized() {
+  // Im Setup-Modus (eigener AP, WPA2-geschuetzt) ist kein Token noetig:
+  // dort laufen nur die Einrichtungs-Aufrufe (Scan, WLAN, Pairing).
+  if (wificonfig::mode() == wificonfig::Mode::SETUP) return true;
+
+  const String header = server.header("X-Token");
+  if (header.length() > 0 && header == settings::cfg.apiToken) return true;
+  if (server.hasArg("token") && server.arg("token") == settings::cfg.apiToken) return true;
+  return false;
+}
+
+// Registriert einen Handler, der ein gueltiges Token verlangt
+void addProtected(const char* path, HTTPMethod method, std::function<void()> handler) {
+  server.on(path, method, [handler]() {
+    if (!authorized()) {
+      sendError(401, "Token fehlt oder falsch");
+      return;
+    }
+    handler();
+  });
+}
+
+// Pairing: liefert das Token - nur im Setup-Modus (eigener AP)
+void handlePair() {
+  if (wificonfig::mode() != wificonfig::Mode::SETUP) {
+    sendError(403, "Pairing nur im Setup-Modus (AP) moeglich");
+    return;
+  }
+  JsonDocument out;
+  out["ok"] = true;
+  out["token"] = settings::cfg.apiToken;
+  sendJson(out);
+}
+
+void handleRoot() {
+  server.send_P(200, "text/html; charset=utf-8", WEBUI_HTML);
+}
+
+void handleInfo() {
+  JsonDocument doc;
+  doc["fw"] = FW_VERSION;
+  doc["mode"] = (wificonfig::mode() == wificonfig::Mode::SETUP) ? "setup" : "sta";
+  doc["ssid"] = (wificonfig::mode() == wificonfig::Mode::SETUP) ? AP_SSID : settings::cfg.ssid;
+  doc["ip"] = wificonfig::ip();
+  doc["hostname"] = HOSTNAME;
+  doc["sockets"] = SOCKET_COUNT;
+  doc["mains_v"] = MAINS_VOLTAGE;
+  sendJson(doc);
+}
+
+void handleStatus() {
+  JsonDocument doc;
+  doc["fw"] = FW_VERSION;
+  doc["mode"] = (wificonfig::mode() == wificonfig::Mode::SETUP) ? "setup" : "sta";
+  doc["ip"] = wificonfig::ip();
+  doc["rssi"] = wificonfig::rssi();
+  doc["uptime_s"] = millis() / 1000UL;
+  doc["standby_ma"] = settings::cfg.standbyMa;
+  doc["on_ma"] = settings::cfg.onMa;
+  doc["timeout_s"] = settings::cfg.timeoutS;
+
+  JsonArray list = doc["sockets"].to<JsonArray>();
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    const standby::Info info = standby::info(i);
+    JsonObject entry = list.add<JsonObject>();
+    entry["id"] = i + 1;
+    entry["relay"] = relays::actual(i);
+    entry["state"] = info.stateName;
+    entry["reason"] = info.reason;
+    entry["left_s"] = info.secondsLeft;
+    entry["ma"] = round1(powermeter::amps(i) * 1000.0f);
+    entry["w"] = round1(powermeter::watts(i));
+    entry["raw"] = powermeter::meanRaw(i);
+    entry["offset"] = powermeter::offset(i);
+    entry["cpa"] = round1(powermeter::countsPerAmp(i) * 100.0f) / 100.0f;
+    entry["sat"] = powermeter::saturated(i);
+  }
+  sendJson(doc);
+}
+
+void handleSocket(uint8_t idx) {
+  bool on = false;
+
+  if (server.hasArg("on")) {
+    const String value = server.arg("on");
+    on = (value == "1" || value.equalsIgnoreCase("true"));
+  } else if (server.hasArg("plain")) {
+    JsonDocument doc;
+    if (deserializeJson(doc, server.arg("plain"))) {
+      sendError(400, "ungueltiges JSON");
+      return;
+    }
+    if (doc["on"].isNull()) {
+      sendError(400, "Feld 'on' fehlt");
+      return;
+    }
+    on = doc["on"].as<bool>();
+  } else {
+    sendError(400, "Feld 'on' fehlt");
+    return;
+  }
+
+  standby::setManual(idx, on, on ? "api_on" : "api_off");
+
+  JsonDocument out;
+  out["ok"] = true;
+  out["id"] = idx + 1;
+  out["on"] = on;
+  sendJson(out);
+}
+
+void handleConfig() {
+  JsonDocument doc;
+  if (deserializeJson(doc, server.arg("plain"))) {
+    sendError(400, "ungueltiges JSON");
+    return;
+  }
+
+  if (!doc["standby_ma"].isNull()) settings::cfg.standbyMa = doc["standby_ma"].as<uint16_t>();
+  if (!doc["on_ma"].isNull()) settings::cfg.onMa = doc["on_ma"].as<uint16_t>();
+  if (!doc["timeout_s"].isNull()) settings::cfg.timeoutS = doc["timeout_s"].as<uint32_t>();
+
+  if (settings::cfg.onMa <= settings::cfg.standbyMa) {
+    settings::cfg.onMa = settings::cfg.standbyMa + 10;
+  }
+  if (settings::cfg.timeoutS < 10) settings::cfg.timeoutS = 10;
+
+  if (!settings::save()) {
+    sendError(500, "Speichern fehlgeschlagen");
+    return;
+  }
+
+  JsonDocument out;
+  out["ok"] = true;
+  out["standby_ma"] = settings::cfg.standbyMa;
+  out["on_ma"] = settings::cfg.onMa;
+  out["timeout_s"] = settings::cfg.timeoutS;
+  sendJson(out);
+}
+
+void handleCalibrate() {
+  JsonDocument doc;
+  if (deserializeJson(doc, server.arg("plain"))) {
+    sendError(400, "ungueltiges JSON");
+    return;
+  }
+
+  const int id = doc["socket"] | 0;
+  if (id < 1 || id > SOCKET_COUNT) {
+    sendError(400, "socket muss 1..3 sein");
+    return;
+  }
+
+  float amps = doc["amps"] | 0.0f;
+  const float watts = doc["watts"] | 0.0f;
+  if (amps <= 0.05f && watts > 1.0f) amps = watts / static_cast<float>(MAINS_VOLTAGE);
+  if (amps <= 0.05f) {
+    sendError(400, "amps oder watts angeben");
+    return;
+  }
+
+  if (!powermeter::calibrate(id - 1, amps)) {
+    sendError(422, "Kalibrierung unplausibel - Last eingeschaltet? Messbereich ok?");
+    return;
+  }
+
+  settings::cfg.countsPerAmp[id - 1] = powermeter::countsPerAmp(id - 1);
+  settings::save();
+
+  JsonDocument out;
+  out["ok"] = true;
+  out["socket"] = id;
+  out["counts_per_amp"] = round1(powermeter::countsPerAmp(id - 1) * 100.0f) / 100.0f;
+  out["measured_ma"] = round1(powermeter::amps(id - 1) * 1000.0f);
+  sendJson(out);
+}
+
+void handleScan() {
+  const int found = WiFi.scanNetworks();
+  JsonDocument doc;
+  JsonArray list = doc["networks"].to<JsonArray>();
+  for (int i = 0; i < found && i < 20; i++) {
+    JsonObject entry = list.add<JsonObject>();
+    entry["ssid"] = WiFi.SSID(i);
+    entry["rssi"] = WiFi.RSSI(i);
+    entry["enc"] = (WiFi.encryptionType(i) != ENC_TYPE_NONE);
+  }
+  WiFi.scanDelete();
+  doc["count"] = found;
+  sendJson(doc);
+}
+
+void handleWifi() {
+  JsonDocument doc;
+  if (deserializeJson(doc, server.arg("plain"))) {
+    sendError(400, "ungueltiges JSON");
+    return;
+  }
+
+  const String ssid = doc["ssid"] | "";
+  const String pass = doc["pass"] | "";
+  if (ssid.length() == 0 || ssid.length() > 32) {
+    sendError(400, "ssid fehlt oder zu lang");
+    return;
+  }
+  if (pass.length() > 64) {
+    sendError(400, "passwort zu lang");
+    return;
+  }
+
+  strlcpy(settings::cfg.ssid, ssid.c_str(), sizeof(settings::cfg.ssid));
+  strlcpy(settings::cfg.pass, pass.c_str(), sizeof(settings::cfg.pass));
+  settings::save();
+
+  JsonDocument out;
+  out["ok"] = true;
+  out["ssid"] = settings::cfg.ssid;
+  out["message"] = "gespeichert - Geraet startet neu";
+  sendJson(out);
+
+  wificonfig::rebootSoon(1500);
+}
+
+void handleReset() {
+  settings::clearWifi();
+
+  JsonDocument out;
+  out["ok"] = true;
+  out["message"] = "WLAN-Zugangsdaten geloescht - Setup-Modus nach Neustart";
+  sendJson(out);
+
+  wificonfig::rebootSoon(1500);
+}
+
+void handleNotFound() {
+  // Im Setup-Modus alles auf die Startseite umleiten (Captive Portal)
+  if (wificonfig::mode() == wificonfig::Mode::SETUP) {
+    server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);
+    server.send(302, "text/plain", "");
+    return;
+  }
+  server.send(404, "text/plain", "nicht gefunden");
+}
+
+}  // namespace
+
+void begin() {
+  // Wichtig: eigene Header muessen angemeldet werden, sonst liefert
+  // server.header("X-Token") immer einen leeren String.
+  static const char* headerKeys[] = {"X-Token"};
+  server.collectHeaders(headerKeys, sizeof(headerKeys) / sizeof(headerKeys[0]));
+
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/api/info", HTTP_GET, handleInfo);     // ohne Token (nur Basisinfo)
+  server.on("/api/pair", HTTP_GET, handlePair);     // ohne Token, nur im Setup-AP
+  addProtected("/api/status", HTTP_GET, handleStatus);
+  addProtected("/api/socket/1", HTTP_POST, []() { handleSocket(0); });
+  addProtected("/api/socket/2", HTTP_POST, []() { handleSocket(1); });
+  addProtected("/api/socket/3", HTTP_POST, []() { handleSocket(2); });
+  addProtected("/api/config", HTTP_POST, handleConfig);
+  addProtected("/api/calibrate", HTTP_POST, handleCalibrate);
+  addProtected("/api/scan", HTTP_GET, handleScan);
+  addProtected("/api/wifi", HTTP_POST, handleWifi);
+  addProtected("/api/reset", HTTP_POST, handleReset);
+  server.onNotFound(handleNotFound);
+  server.begin();
+  Serial.printf("[api] Webserver auf Port 80, IP %s\n", wificonfig::ip().c_str());
+}
+
+void task() {
+  server.handleClient();
+  wificonfig::task();
+}
+
+}  // namespace api

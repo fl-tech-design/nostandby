@@ -1,0 +1,33 @@
+# PlatformIO-Build-Artefakte
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Persönliche Zugangsdaten (falls lokal angelegt)
+secrets.h
+
+# Python-Caches
+*.pyc
+__pycache__/
+
+# Flutter/Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/android/.gradle/
+app/android/local.properties
+app/.idea/
+app/*.iml
+
+# Editor
+.vscode/
+*.swp
+
+# Alte Kivy-Version + alte .ino mit WLAN-Passwoertern -> nicht ins Repo
+legacy/
+
+# Build-Artefakte
+*.apk
+*.bin

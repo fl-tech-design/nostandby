@@ -1,0 +1,130 @@
+# NoStandby App (Flutter)
+
+Steuer- und Einrichtungs-App für die NoStandby-Steckdosenleiste.
+Läuft auf **Android** und (zum Testen) auf **Linux-Desktop**.
+
+## Starten und testen
+
+```bash
+cd nostandby/app
+flutter pub get
+flutter run -d linux          # Desktop-Test ohne Handy
+flutter test                  # Unit-Tests (Modelle)
+flutter analyze               # statische Analyse
+```
+
+APK für das Handy bauen:
+
+```bash
+flutter build apk --release
+# Ergebnis: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Die APK auf das Handy kopieren (Dateimanager, USB) oder
+`adb install build/app/outputs/flutter-apk/app-release.apk` ausführen.
+
+## Geräteadresse
+
+Oben rechts über das Netzwerk-Symbol einstellbar, gespeichert in
+`shared_preferences`:
+
+- Setup-Modus (eigener AP): `http://192.168.4.1` (Standard)
+- Heimnetz: die IP, die der ESP im Router bekommen hat
+
+## Reiter
+
+| Reiter | Inhalt |
+|---|---|
+| **Steckdosen** | Live-Status aller drei Steckdosen (mA, W, Zustand, Restzeit), Schalter, Fehlerhinweis bei fehlender Verbindung |
+| **WLAN** | Setup-Anleitung, Netzsuche, SSID/Passwort, Speichern & Neustart, Zurücksetzen |
+| **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte |
+
+## APK aufs Handy bringen
+
+```bash
+flutter build apk --release
+# Ergebnis: build/app/outputs/flutter-apk/app-release.apk  (~50 MB)
+
+# bequem nach Windows kopieren:
+cp build/app/outputs/flutter-apk/app-release.apk \
+   /mnt/c/Users/<windows-benutzer>/Downloads/nostandby-app.apk
+```
+
+Auf dem Handy die Datei antippen → „Unbekannte Quellen zulassen" bestätigen.
+
+## Erster Test: WLAN einrichten
+
+1. Der ESP startet ohne gespeicherte Zugangsdaten als Access Point:
+   **`NoStandby-Setup`**, Passwort **`nostandby`**, IP `192.168.4.1`.
+2. Am Handy dieses WLAN wählen (Android meldet „kein Internet" – trotzdem
+   verbunden bleiben).
+3. App öffnen → Reiter **WLAN** → **Suchen** → Heimnetz antippen →
+   Passwort eingeben → **Speichern & Neustart**.
+4. Der ESP startet neu und verbindet sich. Die neue IP steht im seriellen
+   Log: `[wlan] verbunden mit "…", IP 192.168.x.y`
+5. Handy zurück ins Heimnetz. In der App oben rechts (Netzwerk-Symbol) die
+   IP eintragen, z. B. `http://192.168.0.50`.
+6. Reiter **Steckdosen** zeigt Zustand, Strom und Restzeit.
+
+## Was die App kann
+
+| Reiter | Funktion |
+|---|---|
+| Steckdosen | Ein/Aus-Schalter, mA, W, Zustand, Grund, Restzeit bis Abschaltung, Warnung bei Messbereichsende |
+| WLAN | Netze suchen, SSID/Passwort speichern (Neustart), Zugangsdaten zurücksetzen |
+| Einstellungen | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung, aktuelle Messwerte |
+
+## Wichtig beim Testen
+
+- **Ein/Aus funktioniert unabhängig von der Strommessung** – die Schalter
+  wirken direkt auf die Relais.
+- **Ohne Last schaltet die Automatik ab:** Taste 5 s halten → Relais an →
+  nach 10 s Messfenster → kein Strom erkannt → nach 120 s wieder aus.
+  Das ist die gewünschte No-Standby-Funktion, kein Fehler.
+- **Die Stromwerte sind unkalibriert** (Sensor-Typ nicht verifiziert) –
+  mA/W sind Schätzwerte, bis eine Kalibrierung mit bekannter Last erfolgt.
+
+
+1. Am Handy das WLAN **`NoStandby-Setup`** wählen (Passwort `nostandby`).
+2. App öffnen → Reiter **WLAN** → **Suchen** → Netz antippen.
+3. Passwort eingeben → **Speichern & Neustart** (der ESP startet neu).
+4. Handy zurück ins Heimnetz, in der App oben rechts die neue Geräte-IP setzen.
+
+> Android-Hinweis: Ab Android 10 darf eine App das WLAN nicht mehr selbst
+> umschalten. Das Verbinden mit `NoStandby-Setup` erfolgt deshalb über die
+> Android-WLAN-Einstellungen – die App prüft danach nur, ob das Gerät unter
+> `192.168.4.1` antwortet.
+
+## Android-Manifest (wichtig, sonst geht gar nichts)
+
+Im Release-Build müssen zwei Dinge im **`android/app/src/main/AndroidManifest.xml`**
+stehen – `flutter create` legt sie **nicht** an (INTERNET nur im Debug-Manifest):
+
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+<application
+    android:label="NoStandby"
+    android:usesCleartextTraffic="true">   <!-- ESP spricht HTTP, kein HTTPS -->
+```
+
+Fehlerbilder, die das verursacht:
+
+| Meldung in der App | Ursache |
+|---|---|
+| `SocketException … Operation not permitted, errno = 1` | INTERNET-Berechtigung fehlt |
+| `CLEARTEXT communication … not permitted` | `usesCleartextTraffic` fehlt |
+| `TimeoutException after 0:00:06` | Netzwerk ok, aber Geräte-IP nicht erreichbar (falsches WLAN / falsche IP) |
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `lib/main.dart` | App, Reiter-Navigation, Geräteadresse |
+| `lib/models.dart` | Datenmodelle (`DeviceStatus`, `SocketStatus`, `WifiNetwork`) |
+| `lib/api_client.dart` | HTTP-Client für `/api/*` |
+| `lib/screens/dashboard_screen.dart` | Steckdosen mit Polling (2 s) |
+| `lib/screens/setup_screen.dart` | WLAN-Einrichtung |
+| `lib/screens/settings_screen.dart` | Schwellen, Timer, Kalibrierung |
+| `test/models_test.dart` | Unit-Tests der JSON-Auswertung |

@@ -115,6 +115,15 @@ Wiederherstellen (überschreibt die aktuelle Firmware vollständig):
 
 Ungenutzte Mux-Eingänge (5–7) auf GND legen, nicht floaten lassen.
 
+**Taster → Steckdose (1:1, seit 22.12.2026, Issue #2):** Taster 1 schaltet
+Steckdose 1, Taster 2 Steckdose 2, Taster 3 Steckdose 3 – jeweils 5 s halten.
+Taster 4 ist für Pairing (5 s) / WLAN-Reset (12 s) reserviert und schaltet
+keine Steckdose. Die alte Firmware schaltete stattdessen Taster 2 → Relais 1,
+Taster 3 → Relais 2, Taster 4 → Relais 3 (Taster 1 ohne Relaisfunktion); diese
+Zuordnung wurde bewusst **nicht** übernommen, weil Taster 4 heute Pairing/Reset
+auslöst. Die 5-s-Halteerkennung ist im Code (`buttons.*`, `standby.cpp`) noch
+nicht mit echter Last am Gerät erprobt.
+
 ## Bring-up-Sketches (Pins verifizieren statt raten)
 
 Jede Umgebung ist ein eigenes Mini-Programm:

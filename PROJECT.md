@@ -3,7 +3,7 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Versionen, Stand, Probleme, Issues). Wer hier neu
 > einsteigt: erst diese Datei lesen, dann loslegen – der Rest des Repos muss
-> nur bei Bedarf nachgeschaut werden. Stand: 2026-12-21.
+> nur bei Bedarf nachgeschaut werden. Stand: 2026-12-22.
 
 ## Versionen (getrennt!)
 
@@ -35,7 +35,11 @@ Steuerung über eine Flutter-App im Heimnetz (kein Fernzugriff).
 
 **Mux-Kanäle** (per `muxscan` geprüft): 0–3 = Taster 4/3/1/2 · **4, 6, 7 = ACS712** · 5 = tot (alte Firmware las dort „Sensor 2" → immer 0).
 
-**Taster:** 1–3 = Steckdose 1–3 (5 s halten = ein/aus) · **4 = Pairing (5 s) / WLAN-Reset (12 s)**.
+**Taster:** 1–3 = Steckdose 1–3 im **1:1-Mapping** (5 s halten = ein/aus) ·
+**4 = Pairing (5 s) / WLAN-Reset (12 s)**. Zuordnung am 22.12.2026 festgelegt
+(Issue #2): die alte Firmware schaltete anders (T2→Relais 1, T3→Relais 2,
+T4→Relais 3, T1 ohne Funktion) – bewusst verworfen, weil T4 seit v0.1.0
+Pairing/Reset ist. Die 5-s-Halten-Logik selbst ist noch nicht mit Last erprobt.
 
 ## Firmware (`firmware/`, PlatformIO, env `d1_mini`)
 
@@ -79,7 +83,7 @@ zurück auf ON.
 | Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
 | Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
-| Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |
+| Taster 1–3 → Steckdose 1–3 | ✅ 1:1 festgelegt (Issue #2) · 5-s-Halten-Logik noch nicht mit Last erprobt |
 
 ## Bekannte Probleme / offene Punkte
 
@@ -134,10 +138,13 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#9)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-Taster-Zuordnung (#2), WLAN-QR-Code (#3), Geräteliste (#4), GitHub Actions (#5),
+WLAN-QR-Code (#3), Geräteliste (#4), GitHub Actions (#5),
 Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**.
 
 Geschlossen: Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
 (Annahme 20 A bleibt), Sensoren werden voraussichtlich ersetzt.
+Taster-Zuordnung (#2) – 1:1-Mapping entschieden (T1→Dose 1, T2→Dose 2,
+T3→Dose 3, T4 = Pairing/Reset); die abweichende Zuordnung der alten Firmware
+(T2→D1, T3→D2, T4→D3) wurde bewusst verworfen.
 
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

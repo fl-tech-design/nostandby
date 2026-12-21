@@ -99,9 +99,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _status = status;
         _error = null;
       });
+    } on TokenException {
+      // Kein gueltiges Token: Pairing versuchen. Klappt, solange das
+      // Pairing-Fenster offen ist (Taster 4 fuenf Sekunden halten).
+      final token = await _tryPair();
+      if (!mounted) return;
+      if (token != null) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        await _refresh();
+      } else {
+        setState(() => _error =
+            'Token fehlt oder ist falsch – an der Steckdose 5 s Taster 4 halten');
+      }
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
+    }
+  }
+
+  /// Versucht das Token per /api/pair zu holen (nur mit offenem Fenster).
+  Future<String?> _tryPair() async {
+    try {
+      final token = await ApiClient(widget.client.baseUrl).pair();
+      if (token == null || token.isEmpty) return null;
+      await widget.onToken(token);
+      return token;
+    } on Exception {
+      return null;
     }
   }
 

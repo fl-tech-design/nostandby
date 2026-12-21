@@ -58,8 +58,9 @@ zurück auf ON.
 | Relais schalten (API/App/Web) | ✅ API getestet (curl mit Token) |
 | WLAN-Provisioning (AP → Heimnetz) | ✅ funktioniert |
 | Token-Schutz, Pairing-Fenster, WLAN-Reset (Taster 4) | ✅ in v0.1.0 eingebaut |
-| Discovery (IP automatisch finden) | ✅ eingebaut, **am Handy noch nicht bestätigt** |
-| App zeigt Steckdosen | ⚠️ braucht Token (Taster 4, 5 s → „Gerät suchen") |
+| Discovery (IP automatisch finden) | ✅ eingebaut |
+| App holt Token automatisch bei 401 | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
+| App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Standby-Automatik | ✅ Code fertig, ⚠️ nie mit echter Last getestet |
 | **Strommessung** | ❌ **kein Lastsignal** – Verdrahtung der Sensoren unklar |
 | Taster 1–3 → Steckdose 1–3 | ⚠️ ungetestet (Annahme aus Kanal-Map) |

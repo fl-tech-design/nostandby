@@ -23,21 +23,32 @@ flutter build apk --release
 Die APK auf das Handy kopieren (Dateimanager, USB) oder
 `adb install build/app/outputs/flutter-apk/app-release.apk` ausführen.
 
-## Geräteadresse
+## Geräteliste
 
-Oben rechts über das Netzwerk-Symbol einstellbar, gespeichert in
-`shared_preferences`:
+Die App verwaltet **mehrere Steckdosen**. Die Liste liegt in
+`shared_preferences` (JSON, Schlüssel `nostandby_devices` + `nostandby_active`);
+die alten Einzelwerte `nostandby_host`/`nostandby_token` werden beim ersten
+Start automatisch übernommen.
 
-- Setup-Modus (eigener AP): `http://192.168.4.1` (Standard)
-- Heimnetz: die IP, die der ESP im Router bekommen hat
+- Startseite **Steckdosen** = Kartenliste (Name, Adresse, aktives Gerät).
+  Antippen öffnet die Steuerung mit Live-Werten.
+- **＋ Steckdose**: im Netz suchen (UDP-Discovery), QR-Code scannen oder von
+  Hand eintragen. Beim Suchen werden auch geänderte DHCP-Adressen über den
+  Token wieder zugeordnet.
+- **QR-Code zeigen** (Gerätemenü, Detailseite, Einstellungen) teilt eine
+  Steckdose mit einem zweiten Handy. Der Token steht dabei im Klartext im Bild –
+  nicht weitergeben. Taster 4 (12 s) erzeugt ein neues Token, danach sind alte
+  QR-Codes ungültig.
+- Setup-Modus (eigener AP): Adresse `http://192.168.4.1` (Standard);
+  Heimnetz: die IP, die der Router dem ESP gegeben hat.
 
 ## Reiter
 
 | Reiter | Inhalt |
 |---|---|
-| **Steckdosen** | Live-Status aller drei Steckdosen (mA, W, Zustand, Restzeit), Schalter, Fehlerhinweis bei fehlender Verbindung |
+| **Steckdosen** | Geräteliste (Name, Adresse, aktives Gerät); Antippen öffnet Live-Status der drei Steckdosen (mA, W, Zustand, Restzeit) mit Schaltern, Geräte-Menü und QR-Teilen |
 | **WLAN** | Setup-Anleitung, Netzsuche, **QR-Code vom Router scannen** (nur Android), SSID/Passwort, Speichern & Neustart, Netzwerk entfernen |
-| **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte |
+| **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte, API-Token + QR-Code zeigen |
 
 ## APK aufs Handy bringen
 
@@ -163,10 +174,22 @@ Fehlerbilder, die das verursacht:
 
 | Datei | Aufgabe |
 |---|---|
-| `lib/main.dart` | App, Reiter-Navigation, Geräteadresse |
+| `lib/main.dart` | App, Reiter-Navigation, Discovery + Adress-Heilung |
+| `lib/device.dart` | Gerätemodell (`NoStandbyDevice`) |
+| `lib/device_store.dart` | Geräteliste in shared_preferences + Migration |
+| `lib/device_finder.dart` | Discovery-Abgleich (Adresse über Token korrigieren) |
+| `lib/device_qr.dart` | QR-Format `nostandby://device?v=1&…` |
 | `lib/models.dart` | Datenmodelle (`DeviceStatus`, `SocketStatus`, `WifiNetwork`) |
 | `lib/api_client.dart` | HTTP-Client für `/api/*` |
+| `lib/screens/devices_screen.dart` | Startseite: Geräteliste |
+| `lib/screens/device_detail_screen.dart` | Steuerung + Geräte-Menü |
+| `lib/screens/device_qr_screen.dart` | QR-Code zeigen (`qr_flutter`) |
 | `lib/screens/dashboard_screen.dart` | Steckdosen mit Polling (2 s) |
 | `lib/screens/setup_screen.dart` | WLAN-Einrichtung |
-| `lib/screens/settings_screen.dart` | Schwellen, Timer, Kalibrierung |
+| `lib/screens/settings_screen.dart` | Schwellen, Timer, Kalibrierung, Token/QR |
 | `test/models_test.dart` | Unit-Tests der JSON-Auswertung |
+| `test/device_test.dart` | Unit-Tests des Gerätemodells |
+| `test/device_store_test.dart` | Unit-Tests: Migration, Speichern, Duplikate |
+| `test/device_qr_test.dart` | Unit-Tests des QR-Formats |
+| `test/device_finder_test.dart` | Unit-Tests der Adress-Heilung |
+| `test/wifi_qr_test.dart` | Unit-Tests des WLAN-QR-Parsers |

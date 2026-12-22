@@ -3,15 +3,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../device_qr.dart';
 import '../wifi_qr.dart';
 
-/// Kamera-Bildschirm: liest den WLAN-QR-Code des Routers und gibt die
-/// Zugangsdaten per [Navigator.pop] zurück.
+/// Was gescannt werden soll: Router-WLAN oder eine Steckdose.
+enum QrScanMode { wifi, device }
+
+/// Kamera-Bildschirm: liest einen QR-Code und gibt den **rohen Text** per
+/// [Navigator.pop] zurück. Der Aufrufer entscheidet, was er damit macht
+/// (WLAN-Zugangsdaten oder Steckdose).
 ///
 /// Nur auf Android verfügbar – das Paket `mobile_scanner` unterstützt
-/// Linux/Windows nicht, deshalb wird der Aufruf im Setup-Screen begrenzt.
+/// Linux/Windows nicht, deshalb wird der Aufruf in den Screens begrenzt.
 class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({super.key});
+  const QrScanScreen({super.key, this.mode = QrScanMode.wifi});
+
+  final QrScanMode mode;
 
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
@@ -45,12 +52,16 @@ class _QrScanScreenState extends State<QrScanScreen> {
     }
     if (raw == null) return;
 
-    final WifiCredentials? credentials = WifiQr.parse(raw);
-    if (credentials == null) {
-      // Kein WLAN-QR (z.B. Produkt- oder Link-Code) -> weiter scannen lassen
+    final bool matches = widget.mode == QrScanMode.wifi
+        ? WifiQr.parse(raw) != null
+        : DeviceQr.parse(raw) != null;
+    if (!matches) {
+      // Falscher Code-Typ (z.B. Produkt- oder Link-Code) -> weiter scannen
       if (mounted && _message == null) {
-        setState(() => _message =
-            'Das ist kein WLAN-QR-Code. Bitte den Code vom Router scannen.');
+        setState(() => _message = widget.mode == QrScanMode.wifi
+            ? 'Das ist kein WLAN-QR-Code. Bitte den Code vom Router scannen.'
+            : 'Das ist kein Steckdosen-QR-Code. Bitte in der App der '
+                'Steckdose „QR-Code zeigen" wählen.');
       }
       return;
     }
@@ -58,7 +69,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     _done = true;
     await _controller.stop();
     if (!mounted) return;
-    Navigator.of(context).pop(credentials);
+    Navigator.of(context).pop(raw);
   }
 
   @override
@@ -66,7 +77,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('QR-Code scannen'),
+        title: Text(widget.mode == QrScanMode.wifi
+            ? 'WLAN-QR scannen'
+            : 'Steckdose scannen'),
         actions: <Widget>[
           IconButton(
             tooltip: 'Taschenlampe',
@@ -91,8 +104,11 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     _message ??
-                        'QR-Code vom Router (Rückseite oder Router-App) in den '
-                            'Rahmen halten.',
+                        (widget.mode == QrScanMode.wifi
+                            ? 'QR-Code vom Router (Rückseite oder Router-App) '
+                                'in den Rahmen halten.'
+                            : 'QR-Code der Steckdose (in der anderen App unter '
+                                '„QR-Code zeigen") in den Rahmen halten.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),

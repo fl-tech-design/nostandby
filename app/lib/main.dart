@@ -3,39 +3,36 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
+import 'device.dart';
+import 'device_finder.dart';
+import 'device_store.dart';
 import 'discovery.dart';
-import 'screens/dashboard_screen.dart';
+import 'screens/device_qr_screen.dart';
+import 'screens/devices_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/setup_screen.dart';
 
-/// IP des Geräts im Setup-Modus (eigener Access Point)
-const String kSetupHost = 'http://192.168.4.1';
-const String kHostKey = 'nostandby_host';
-const String kTokenKey = 'nostandby_token';
+/// Adresse des Geräts im Setup-Modus (eigener Access Point)
+const String kSetupHost = NoStandbyDevice.setupHost;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  final host = prefs.getString(kHostKey) ?? kSetupHost;
-  final token = prefs.getString(kTokenKey) ?? '';
+  final store = await DeviceStore.load(prefs);
+  // Wie bis App 0.3.x: ohne gespeicherte Adresse mit 192.168.4.1 starten
+  await store.ensureDevice();
   final info = await PackageInfo.fromPlatform();
-  runApp(NoStandbyApp(
-    initialHost: host,
-    initialToken: token,
-    appVersion: info.version,
-  ));
+  runApp(NoStandbyApp(store: store, appVersion: info.version));
 }
 
 class NoStandbyApp extends StatefulWidget {
   const NoStandbyApp({
     super.key,
-    required this.initialHost,
-    required this.initialToken,
+    required this.store,
     required this.appVersion,
   });
 
-  final String initialHost;
-  final String initialToken;
+  final DeviceStore store;
   final String appVersion;
 
   @override
@@ -43,27 +40,7 @@ class NoStandbyApp extends StatefulWidget {
 }
 
 class _NoStandbyAppState extends State<NoStandbyApp> {
-  late String _host;
-  late String _token;
-
-  @override
-  void initState() {
-    super.initState();
-    _host = widget.initialHost;
-    _token = widget.initialToken;
-  }
-
-  Future<void> _changeHost(String host) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kHostKey, host);
-    setState(() => _host = host);
-  }
-
-  Future<void> _changeToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kTokenKey, token);
-    setState(() => _token = token);
-  }
+  void _storeChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +55,9 @@ class _NoStandbyAppState extends State<NoStandbyApp> {
         useMaterial3: true,
       ),
       home: HomeShell(
-        host: _host,
-        token: _token,
+        store: widget.store,
         appVersion: widget.appVersion,
-        onHostChanged: _changeHost,
-        onTokenChanged: _changeToken,
+        onStoreChanged: _storeChanged,
       ),
     );
   }
@@ -91,18 +66,14 @@ class _NoStandbyAppState extends State<NoStandbyApp> {
 class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
-    required this.host,
-    required this.token,
+    required this.store,
     required this.appVersion,
-    required this.onHostChanged,
-    required this.onTokenChanged,
+    required this.onStoreChanged,
   });
 
-  final String host;
-  final String token;
+  final DeviceStore store;
   final String appVersion;
-  final Future<void> Function(String host) onHostChanged;
-  final Future<void> Function(String token) onTokenChanged;
+  final VoidCallback onStoreChanged;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -110,83 +81,117 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  bool _discovering = false;
 
-  ApiClient get _client => ApiClient(widget.host, token: widget.token);
+  DeviceStore get _store => widget.store;
 
-  /// Sucht die Steckdose per UDP-Broadcast und setzt die Adresse.
-  /// Rückgabe: gefundene URL oder null.
-  Future<String?> _discover() async {
-    final devices = await Discovery.search();
-    if (devices.isEmpty) return null;
-    final url = devices.first.baseUrl;
-    await widget.onHostChanged(url);
+  NoStandbyDevice? get _active => _store.active;
 
-    // Token holen, falls noch keins vorhanden (klappt nur im Setup-WLAN)
-    if (widget.token.isEmpty) {
-      try {
-        final token = await ApiClient(url).pair();
-        if (token != null && token.isNotEmpty) {
-          await widget.onTokenChanged(token);
-        }
-      } on Exception {
-        // kein Setup-Modus -> Token muss manuell eingegeben werden
-      }
-    }
-    return url;
+  ApiClient get _client => ApiClient(
+        _active?.host ?? kSetupHost,
+        token: _active?.token ?? '',
+      );
+
+  Future<void> _setActiveToken(String token) async {
+    final NoStandbyDevice? active = _active;
+    if (active == null) return;
+    await _store.update(active.copyWith(token: token.trim()));
+    widget.onStoreChanged();
   }
 
-  Future<void> _editHost() async {
-    final controller = TextEditingController(text: widget.host);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('Geräteadresse'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'z. B. http://192.168.4.1',
-            helperText: 'Setup-Modus: 192.168.4.1',
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Speichern'),
-          ),
-        ],
+  Future<void> _setActiveHost(String host) async {
+    final NoStandbyDevice? active = _active;
+    if (active == null) return;
+    await _store.update(
+      active.copyWith(host: NoStandbyDevice.normalizeHost(host)),
+    );
+    widget.onStoreChanged();
+  }
+
+  /// Discovery + Zuordnung; korrigiert geänderte Adressen (Token-Abgleich).
+  Future<FinderResult?> _syncDevices() async {
+    try {
+      final List<DiscoveredDevice> found = await Discovery.search();
+      final FinderResult result =
+          await DeviceFinder().sync(devices: _store.devices, found: found);
+
+      for (final NoStandbyDevice device in result.devices) {
+        for (final NoStandbyDevice old in _store.devices) {
+          if (old.id == device.id && old.host != device.host) {
+            await _store.update(device);
+          }
+        }
+      }
+      if (result.healed.isNotEmpty) widget.onStoreChanged();
+      return result;
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// Sucht das aktive Gerät, holt fehlende Token (Pairing-Fenster).
+  Future<String?> _discover() async {
+    setState(() => _discovering = true);
+    try {
+      final FinderResult? result = await _syncDevices();
+      if (result == null) return null;
+
+      NoStandbyDevice? active = _active;
+      if (active == null) return null;
+
+      if (!active.hasToken) {
+        try {
+          final String? token = await ApiClient(active.host).pair();
+          if (token != null && token.isNotEmpty) {
+            await _store.update(active.copyWith(token: token));
+            widget.onStoreChanged();
+            active = _active;
+          }
+        } on Exception {
+          // kein Setup-Modus / kein Pairing-Fenster
+        }
+      }
+      return active?.host;
+    } finally {
+      if (mounted) setState(() => _discovering = false);
+    }
+  }
+
+  Future<void> _showQr(NoStandbyDevice device) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeviceQrScreen(device: device),
       ),
     );
-
-    if (result != null && result.isNotEmpty) {
-      var host = result;
-      if (!host.startsWith('http')) host = 'http://$host';
-      await widget.onHostChanged(host);
-    }
   }
-
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      DashboardScreen(
-        client: _client,
-        host: widget.host,
-        token: widget.token,
-        onEditHost: _editHost,
-        onDiscover: _discover,
-        onToken: widget.onTokenChanged,
+    final NoStandbyDevice active = _active ??
+        const NoStandbyDevice(
+          id: '',
+          name: '',
+          host: kSetupHost,
+          token: '',
+        );
+
+    final List<Widget> pages = <Widget>[
+      DevicesScreen(
+        store: _store,
+        onChanged: widget.onStoreChanged,
+        onSync: _syncDevices,
       ),
       SetupScreen(
         client: _client,
         onDiscover: _discover,
-        onToken: widget.onTokenChanged,
-        onUseSetupHost: () => widget.onHostChanged(kSetupHost),
+        onToken: _setActiveToken,
+        onUseSetupHost: () => _setActiveHost(kSetupHost),
       ),
-      SettingsScreen(client: _client, token: widget.token, appVersion: widget.appVersion),
+      SettingsScreen(
+        client: _client,
+        device: active,
+        appVersion: widget.appVersion,
+        onShowQr: _showQr,
+      ),
     ];
 
     return Scaffold(
@@ -197,11 +202,15 @@ class _HomeShellState extends State<HomeShell> {
           _ => 'NoStandby',
         }),
         actions: <Widget>[
-          IconButton(
-            onPressed: _editHost,
-            icon: const Icon(Icons.settings_ethernet),
-            tooltip: 'Geräteadresse (${widget.host})',
-          ),
+          if (_discovering)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
         ],
       ),
       body: IndexedStack(index: _index, children: pages),

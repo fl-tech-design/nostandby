@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
+import '../device.dart';
 import '../models.dart';
 
 /// Schwellen, Timer und Kalibrierung
@@ -8,13 +9,17 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.client,
-    this.token = '',
+    required this.device,
     this.appVersion = '?',
+    this.onShowQr,
   });
 
   final ApiClient client;
-  final String token;
+  final NoStandbyDevice device;
   final String appVersion;
+
+  /// Zeigt den QR-Code dieses Geräts (zum Teilen mit einem zweiten Handy)
+  final Future<void> Function(NoStandbyDevice device)? onShowQr;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -49,8 +54,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Token oder Adresse neu -> Einstellungen neu laden
-    if (oldWidget.token != widget.token ||
+    // Token, Adresse oder Gerät neu -> Einstellungen neu laden
+    if (oldWidget.device.id != widget.device.id ||
+        oldWidget.device.token != widget.device.token ||
         oldWidget.client.baseUrl != widget.client.baseUrl) {
       _load();
     }
@@ -277,21 +283,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('API-Token',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Text('API-Token · ${widget.device.label}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
                   'Wird bei jeder Anfrage mitgeschickt. Zum Koppeln eines '
-                  'weiteren Handys hier ablesen und dort eintragen.',
+                  'weiteren Handys den QR-Code zeigen oder den Token dort '
+                  'eintragen.',
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
                 SelectableText(
-                  widget.token.isEmpty
-                      ? '(noch keins – im Setup-WLAN holen)'
-                      : widget.token,
+                  widget.device.token.isEmpty
+                      ? '(noch keins – im Setup-WLAN holen oder QR scannen)'
+                      : widget.device.token,
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  'Adresse: ${widget.device.shortHost}',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+                if (widget.onShowQr != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: widget.device.hasToken
+                        ? () => widget.onShowQr!(widget.device)
+                        : null,
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('QR-Code zeigen'),
+                  ),
+                ],
               ],
             ),
           ),

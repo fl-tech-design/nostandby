@@ -109,13 +109,15 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Öffnet die Kamera und übernimmt SSID/Passwort aus dem Router-QR-Code.
   /// Es wird nur gefüllt – gespeichert wird erst über "Speichern & Neustart".
   Future<void> _scanQr() async {
-    final WifiCredentials? credentials =
-        await Navigator.of(context).push<WifiCredentials>(
-      MaterialPageRoute<WifiCredentials>(
+    final String? raw = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
         builder: (_) => const QrScanScreen(),
       ),
     );
-    if (credentials == null || !mounted) return;
+    if (raw == null || !mounted) return;
+
+    final WifiCredentials? credentials = WifiQr.parse(raw);
+    if (credentials == null) return;
 
     setState(() {
       _ssidController.text = credentials.ssid;

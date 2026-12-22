@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.4** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.3.4** | `app/pubspec.yaml` (`0.3.4+8`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.4.0** | `app/pubspec.yaml` (`0.4.0+9`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -61,16 +61,24 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.3.4)
+## App (`app/`, Flutter, v0.4.0)
 
-`main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
-`api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
-`wifi_qr.dart` (Parser für Router-QR `WIFI:S:…;T:…;P:…;;`) ·
+`main.dart` (Navigation, Startseite = Geräteliste, Discovery + Adress-Heilung) ·
+`device.dart` (Modell `NoStandbyDevice`: id, Name, Host, Token) ·
+`device_store.dart` (JSON-Liste in shared_preferences, Migration der alten
+Einzelwerte `nostandby_host`/`nostandby_token`) · `device_finder.dart`
+(Discovery-Abgleich, korrigiert geänderte DHCP-Adressen über den Token) ·
+`device_qr.dart` (QR-Format `nostandby://device?v=1&n=…&h=…&t=…`) ·
+`models.dart` · `api_client.dart` (X-Token, TokenException) · `discovery.dart`
+(UDP-Broadcast) · `wifi_qr.dart` (Parser für Router-QR `WIFI:S:…;T:…;P:…;;`) ·
+`devices_screen.dart` (Startseite: Kartenliste, ＋ = Suche/QR/manuell) ·
+`device_detail_screen.dart` (Steuerung + Geräte-Menü) ·
 `dashboard_screen.dart` (Polling 2 s, Schalter, Gerät suchen / Adresse / Token) ·
 `setup_screen.dart` (WLAN-Scan, **QR-Code scannen** (nur Android), Passwort mit
 Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
-`mobile_scanner`) · `settings_screen.dart` (Schwellen, Timer, Kalibrierung,
-**API-Token anzeigen**).
+`mobile_scanner`, Modus WLAN **oder** Steckdose) · `device_qr_screen.dart`
+(QR-Anzeige mit `qr_flutter`, Klartext-Warnung) · `settings_screen.dart`
+(Schwellen, Timer, Kalibrierung, **API-Token anzeigen + QR zeigen**).
 
 **App-Icon:** Quelle `app/assets/icon/app_icon.png` (mit **Qwen-Image** erstellt,
 manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher.png`
@@ -87,6 +95,8 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Discovery (IP automatisch finden) | ✅ eingebaut |
 | App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
+| **Geräteliste (mehrere Steckdosen)** | ✅ App 0.4.0: Startseite als Liste (Name, Adresse, aktiv), ＋ = Discovery / QR / manuell, Migration der alten Einzelwerte, Duplikat-Prüfung, Auto-Adress-Heilung (Token-Abgleich). **Gerätetest offen** (Issue #4) |
+| **QR-Teilen einer Steckdose** | ✅ App 0.4.0: QR unter „QR-Code zeigen" (Liste/Einstellungen/Detail), Format `nostandby://device?v=1&n=…&h=…&t=…`; Scanner erkennt WLAN- und Steckdosen-QR. Token steht im QR im Klartext; Taster 4/12 s macht alte QR ungültig |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · **am Gerät getestet 22.12.2026** (Netzwerk entfernen → Setup-AP → QR-Scan → speichern → wieder im Heimnetz) |
 | Netzwerk entfernen (SSID/Passwort/Token löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · **Firmware 0.1.3: löscht auch den API-Token, beim Boot wird ein neuer erzeugt** · alternativ Taster 4 12 s |
@@ -94,7 +104,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.4 / App 0.3.4) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.4 / App 0.4.0) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
@@ -157,7 +167,7 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-Geräteliste (#4), GitHub Actions (#5),
+Geräteliste (#4, in App 0.4.0 umgesetzt – Gerätetest offen), GitHub Actions (#5),
 Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 

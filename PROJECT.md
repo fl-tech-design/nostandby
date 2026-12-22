@@ -106,6 +106,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
 | Versionen getrennt (Firmware 0.1.4 / App 0.4.1) + Anzeige | ✅ |
 | **CI bei Push** (Firmware + App) | ✅ seit 23.12.2026 aktiv: erster Lauf grün (7/7 Jobs in 3 min, [Run 51197201741](https://github.com/fl-tech-design/nostandby/actions/runs/51197201741)) |
+| **Release mit firmware.bin + APK** | ✅ seit 23.12.2026: erster Release `fw0.1.4-app0.4.1` mit `nostandby-firmware-0.1.4.bin` + `nostandby-app-0.4.1-build10.apk` ([Release](https://github.com/fl-tech-design/nostandby/releases/tag/fw0.1.4-app0.4.1)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
@@ -171,6 +172,15 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   nie committet.
 - **Erster Lauf** (23.12.2026, Commit `1412836`): grün – 7/7 Jobs in 3 min
   (sechs Firmware-Envs je ~40 s parallel, App 1 m 5 s).
+- **Erstes Release** (23.12.2026, per Knopf gestartet): Tag `fw0.1.4-app0.4.1`,
+  Assets `nostandby-firmware-0.1.4.bin` (395 KB) und
+  `nostandby-app-0.4.1-build10.apk` (70 MB). Laufzeit: Firmware 29 s,
+  APK 6 m 43 s, Release 20 s.
+- Offener Schönheitsfehler: GitHub meldet *„Node.js 20 is deprecated"* für
+  `actions/checkout@v4`, `actions/cache@v4`, `actions/upload-artifact@v4`
+  (laufen erzwungen auf Node 24, nur Warnung). Aktuell wären checkout v7,
+  cache v6, upload-artifact v7, download-artifact v8 – Update erst nach
+  Prüfung der Release-Notes.
 
 ## Sicherheit
 
@@ -191,9 +201,13 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
-**GitHub Actions (#5)** und **Release (#6)**: Workflows im Repo seit
-23.12.2026 (`ci.yml` / `release.yml`) – Issues bleiben offen, bis der erste
-GitHub-Lauf grün ist und ein Release erzeugt wurde.
+
+Geschlossen: **GitHub Actions (#5) und Release (#6)** – `ci.yml` (Matrix über
+alle sechs Firmware-Envs + `flutter analyze`/`flutter test`, bei jedem Push)
+und `release.yml` (Tag `v*` oder Knopf; `nostandby-firmware-<FW>.bin` +
+`nostandby-app-<name>-build<build>.apk`). Erster CI-Lauf 7/7 grün, erstes
+Release `fw0.1.4-app0.4.1` am 23.12.2026 erzeugt. Kein Versions-Bump nötig
+(kein Firmware-/App-Code geändert).
 
 Geschlossen: **Geräteliste (#4, geschlossen 23.12.2026)** – App 0.4.0/0.4.1:
 `device.dart`/`device_store.dart` (JSON-Liste in shared_preferences, Migration

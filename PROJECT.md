@@ -3,7 +3,7 @@
 > **Einstiegspunkt für neue Chats.** Der Agent hält diese Datei bei jeder
 > Änderung aktuell (Versionen, Stand, Probleme, Issues). Wer hier neu
 > einsteigt: erst diese Datei lesen, dann loslegen – der Rest des Repos muss
-> nur bei Bedarf nachgeschaut werden. Stand: 2026-12-22.
+> nur bei Bedarf nachgeschaut werden. Stand: 2026-12-23.
 
 ## Versionen (getrennt!)
 
@@ -105,6 +105,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
 | Versionen getrennt (Firmware 0.1.4 / App 0.4.1) + Anzeige | ✅ |
+| **CI bei Push** (Firmware + App) | ✅ Workflows seit 23.12.2026 im Repo; lokal verifiziert (6 Envs grün, analyze sauber, 37 Tests grün) – erster GitHub-Lauf steht aus |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
@@ -150,6 +151,25 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 # APK aufs Handy: adb connect <ip>:<port> && adb install -r build/.../app-release.apk
 ```
 
+## CI / Release (GitHub Actions)
+
+- **`.github/workflows/ci.yml`** – Prüfung bei jedem Push (alle Branches), bei
+  Pull Requests und per Hand: Matrix über alle sechs Firmware-Envs
+  (`d1_mini`, `muxscan`, `adctest`, `relaytest`, `buttontest`, `sensormap`) +
+  `flutter analyze` + `flutter test`. Reine Prüfung, kein Upload, kein Flash.
+  Versionen gepinnt wie lokal: PlatformIO **6.2.0**, Flutter **3.47.9** stable.
+- **`.github/workflows/release.yml`** – Start per Tag `v*` **oder** manuell
+  (Actions-Tab → „Run workflow", Tag dann `fw<FW>-app<App>`, z. B.
+  `fw0.1.4-app0.4.1`; ohne führendes `v`, damit sich der Lauf nicht selbst
+  auslöst). Baut `nostandby-firmware-<FW_VERSION>.bin` und
+  `nostandby-app-<name>-build<build>.apk` und hängt beide an ein GitHub-Release
+  (Titel + Notizen mit beiden Versionen). Die APK ist mit den **Debug-Keys**
+  signiert – keine Secrets nötig, Installation per `adb install -r`.
+- Repo bleibt **öffentlich**: öffentliche Repos verbrauchen kein
+  Actions-Guthaben (private würde das Monatsguthaben belasten). Historie am
+  23.12.2026 auf Klartext-Geheimnisse geprüft – sauber, 0 Forks, `legacy/`
+  nie committet.
+
 ## Sicherheit
 
 - Kein Fernzugriff: nur LAN, kein Port-Forwarding, keine Cloud/Telemetrie.
@@ -167,9 +187,11 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-GitHub Actions (#5),
-Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
+iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
+**GitHub Actions (#5)** und **Release (#6)**: Workflows im Repo seit
+23.12.2026 (`ci.yml` / `release.yml`) – Issues bleiben offen, bis der erste
+GitHub-Lauf grün ist und ein Release erzeugt wurde.
 
 Geschlossen: **Geräteliste (#4, geschlossen 23.12.2026)** – App 0.4.0/0.4.1:
 `device.dart`/`device_store.dart` (JSON-Liste in shared_preferences, Migration

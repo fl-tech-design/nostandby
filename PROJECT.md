@@ -105,7 +105,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
 | Versionen getrennt (Firmware 0.1.4 / App 0.4.1) + Anzeige | ✅ |
-| **CI bei Push** (Firmware + App) | ✅ Workflows seit 23.12.2026 im Repo; lokal verifiziert (6 Envs grün, analyze sauber, 37 Tests grün) – erster GitHub-Lauf steht aus |
+| **CI bei Push** (Firmware + App) | ✅ seit 23.12.2026 aktiv: erster Lauf grün (7/7 Jobs in 3 min, [Run 51197201741](https://github.com/fl-tech-design/nostandby/actions/runs/51197201741)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
@@ -169,6 +169,8 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   Actions-Guthaben (private würde das Monatsguthaben belasten). Historie am
   23.12.2026 auf Klartext-Geheimnisse geprüft – sauber, 0 Forks, `legacy/`
   nie committet.
+- **Erster Lauf** (23.12.2026, Commit `1412836`): grün – 7/7 Jobs in 3 min
+  (sechs Firmware-Envs je ~40 s parallel, App 1 m 5 s).
 
 ## Sicherheit
 

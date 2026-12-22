@@ -1,0 +1,200 @@
+# NoStandby – Release mit firmware.bin + APK (Ticket #6)
+#
+# Baut beide Artefakte und hängt sie an ein GitHub-Release:
+#   nostandby-firmware-<FW_VERSION>.bin   (Version aus firmware/src/config.h)
+#   nostandby-app-<name>-build<build>.apk (Version aus app/pubspec.yaml)
+#
+# Startschuss (beides eingerichtet):
+#   * Etikett/Tag `v*` pushen     -> Release mit genau diesem Tag
+#   * Actions-Tab, "Run workflow" -> Tag "fw<FW>-app<App>", z. B. fw0.1.4-app0.4.1
+#     (ohne führendes "v", damit sich der Lauf nicht selbst erneut auslöst;
+#      ohne Versions-Bump bricht er ab, statt ein Release stillschweigend zu
+#      überschreiben – die Projektregel ist ja: jede Änderung = Versions-Bump.)
+#
+# Die APK ist mit den Debug-Keys signiert (siehe app/android/app/build.gradle.kts),
+# also ohne zusätzliche Secrets installierbar. Für einen Store wäre ein eigener
+# Signaturschlüssel nötig.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # Release anlegen und Assets hochladen
+
+env:
+  PLATFORMIO_VERSION: '6.2.0'
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  firmware:
+    name: Firmware bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PlatformIO-Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+          restore-keys: |
+            pio-${{ runner.os }}-
+
+      - name: PlatformIO ${{ env.PLATFORMIO_VERSION }} installieren
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pio"
+          "$RUNNER_TEMP/pio/bin/pip" install --quiet "platformio==$PLATFORMIO_VERSION"
+          echo "PLATFORMIO=$RUNNER_TEMP/pio/bin/pio" >> "$GITHUB_ENV"
+
+      - name: FW_VERSION aus config.h lesen
+        id: version
+        run: |
+          version=$(sed -n 's/.*FW_VERSION\[\] *= *"\([^"]*\)".*/\1/p' firmware/src/config.h)
+          if [ -z "$version" ]; then
+            echo "::error::FW_VERSION in firmware/src/config.h nicht gefunden"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Firmware-Version: $version"
+
+      - name: Bauen (d1_mini)
+        working-directory: firmware
+        run: '"$PLATFORMIO" run -e d1_mini'
+
+      - name: firmware.bin versioniert ablegen
+        run: |
+          cp firmware/.pio/build/d1_mini/firmware.bin \
+             "nostandby-firmware-${{ steps.version.outputs.version }}.bin"
+          ls -l nostandby-firmware-*.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-bin
+          path: nostandby-firmware-*.bin
+          if-no-files-found: error
+          retention-days: 7
+
+  app:
+    name: App bauen (APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Version aus pubspec.yaml lesen
+        id: version
+        run: |
+          line=$(sed -n 's/^version: *//p' app/pubspec.yaml)
+          if [ -z "$line" ]; then
+            echo "::error::version in app/pubspec.yaml nicht gefunden"
+            exit 1
+          fi
+          name=${line%%+*}
+          build=${line##*+}
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "App-Version: $name (Build $build)"
+
+      - name: Abhängigkeiten holen
+        working-directory: app
+        run: flutter pub get
+
+      - name: Prüfen und testen
+        working-directory: app
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Release-APK bauen
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: APK versioniert ablegen
+        run: |
+          cp app/build/app/outputs/flutter-apk/app-release.apk \
+             "nostandby-app-${{ steps.version.outputs.name }}-build${{ steps.version.outputs.build }}.apk"
+          ls -l nostandby-app-*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: nostandby-app-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release veröffentlichen
+    needs: [firmware, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Versionen lesen
+        id: v
+        run: |
+          fw=$(sed -n 's/.*FW_VERSION\[\] *= *"\([^"]*\)".*/\1/p' firmware/src/config.h)
+          line=$(sed -n 's/^version: *//p' app/pubspec.yaml)
+          echo "fw=$fw" >> "$GITHUB_OUTPUT"
+          # Tag-Name ohne "+" (Git-Tags sauber halten), Anzeige mit Build-Nummer
+          echo "app=${line%%+*}" >> "$GITHUB_OUTPUT"
+          echo "app_full=$line" >> "$GITHUB_OUTPUT"
+
+      - name: Release-Notizen schreiben
+        run: |
+          {
+            echo "Firmware \`${{ steps.v.outputs.fw }}\` – \`firmware.bin\` (PlatformIO, env d1_mini, ESP8266 D1 Mini)"
+            echo "App \`${{ steps.v.outputs.app_full }}\` – \`app-release.apk\` (Flutter, Android, debug-signiert)"
+            echo
+            echo "**Flashen:** Board per USB durchreichen, dann"
+            echo '`cd firmware && ~/.platformio/penv/bin/pio run -e d1_mini -t upload`'
+            echo
+            echo "**Installieren:** \`adb install -r nostandby-app-*.apk\`"
+            echo
+            echo "Details, API und offene Punkte: siehe \`PROJECT.md\` im Repo."
+          } > notes.md
+          cat notes.md
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="NoStandby – Firmware ${{ steps.v.outputs.fw }} / App ${{ steps.v.outputs.app_full }}"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            tag="${{ github.ref_name }}"
+            echo "Release zum Tag: $tag"
+            gh release create "$tag" dist/* \
+              --title "$title" \
+              --notes-file notes.md
+          else
+            tag="fw${{ steps.v.outputs.fw }}-app${{ steps.v.outputs.app }}"
+            echo "Release per Hand gestartet, Tag: $tag"
+            gh release create "$tag" dist/* \
+              --target "${{ github.sha }}" \
+              --title "$title" \
+              --notes-file notes.md
+          fi

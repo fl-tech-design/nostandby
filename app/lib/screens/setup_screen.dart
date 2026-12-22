@@ -33,6 +33,10 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
+  /// Suchversuche nach dem Speichern (Android braucht Zeit für den WLAN-Wechsel)
+  static const int _discoverAttempts = 4;
+  static const Duration _discoverPause = Duration(seconds: 5);
+
   final TextEditingController _ssidController = TextEditingController();
   final TextEditingController _passController = TextEditingController();
 
@@ -150,9 +154,21 @@ class _SetupScreenState extends State<SetupScreen> {
           'Gespeichert! Gerät startet neu und verbindet sich mit "$ssid". '
           'Handy wechselt gleich zurück ins Heimnetz ...');
 
-      // ESP rebootet, das Handy fällt zurück ins Heimnetz, dann suchen
+      // ESP rebootet, das Handy fällt zurück ins Heimnetz, dann suchen.
+      // Mehrere Versuche: Android braucht manchmal länger als 9 s für den
+      // Wechsel zurück ins Heimnetz.
       await Future<void>.delayed(const Duration(seconds: 9));
-      final url = await widget.onDiscover();
+      if (!mounted) return;
+      setState(() => _message = 'Suche Gerät im Heimnetz ...');
+
+      String? url;
+      for (int attempt = 1; attempt <= _discoverAttempts && url == null; attempt++) {
+        if (attempt > 1) {
+          await Future<void>.delayed(_discoverPause);
+          if (!mounted) return;
+        }
+        url = await widget.onDiscover();
+      }
       if (!mounted) return;
       setState(() {
         _message = url == null

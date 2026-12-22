@@ -61,10 +61,13 @@ Auf dem Handy die Datei antippen → „Unbekannte Quellen zulassen" bestätigen
 3. App öffnen → Reiter **WLAN** → **Suchen** → Heimnetz antippen →
    Passwort eingeben → **Speichern & Neustart**.
    Statt tippen geht auch **QR-Code vom Router scannen** (nur Android, siehe unten).
-4. Der ESP startet neu und verbindet sich. Die neue IP steht im seriellen
-   Log: `[wlan] verbunden mit "…", IP 192.168.x.y`
-5. Handy zurück ins Heimnetz. In der App oben rechts (Netzwerk-Symbol) die
-   IP eintragen, z. B. `http://192.168.0.50`.
+4. Der ESP startet neu und verbindet sich mit dem Heimnetz. Dabei verschwindet
+   das WLAN `NoStandby-Setup` – das Handy springt **normalerweise von allein**
+   zurück ins Heimnetz (sonst von Hand umschalten).
+5. Die App sucht danach **bis zu 4× im Abstand von 5 s** per UDP-Broadcast und
+   setzt die Geräteadresse automatisch („Verbunden! … unter http://…").
+   Wird nichts gefunden: oben rechts über das Netzwerk-Symbol die IP eintragen
+   oder **Gerät suchen** tippen.
 6. Reiter **Steckdosen** zeigt Zustand, Strom und Restzeit.
 
 ## WLAN-QR-Code vom Router scannen (nur Android)

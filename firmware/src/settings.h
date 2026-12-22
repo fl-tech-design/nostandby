@@ -24,7 +24,7 @@ bool load();           // aus /config.json
 bool save();           // nach /config.json
 
 // WLAN-Zugangsdaten löschen (zurück in den Setup-Modus)
-void clearWifi();
+void clearNetwork();
 
 // API-Token sicherstellen: beim ersten Start erzeugen und speichern
 void ensureToken();

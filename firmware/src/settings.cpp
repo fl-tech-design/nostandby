@@ -95,9 +95,12 @@ bool save() {
   return true;
 }
 
-void clearWifi() {
+void clearNetwork() {
+  // WLAN-Zugangsdaten UND API-Token loeschen: nach dem Neustart wird ein neuer
+  // Token erzeugt (ensureToken), die App muss sich neu paaren.
   cfg.ssid[0] = '\0';
   cfg.pass[0] = '\0';
+  cfg.apiToken[0] = '\0';
   save();
 }
 

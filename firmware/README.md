@@ -118,7 +118,9 @@ Ungenutzte Mux-Eingänge (5–7) auf GND legen, nicht floaten lassen.
 **Taster → Steckdose (1:1, seit 22.12.2026, Issue #2):** Taster 1 schaltet
 Steckdose 1, Taster 2 Steckdose 2, Taster 3 Steckdose 3 – jeweils 5 s halten.
 Taster 4 ist für Pairing (5 s) / WLAN-Reset (12 s) reserviert und schaltet
-keine Steckdose. Die alte Firmware schaltete stattdessen Taster 2 → Relais 1,
+keine Steckdose. Der Reset (12 s) löscht seit Firmware 0.1.3 SSID, Passwort
+**und API-Token**; beim Neustart wird ein neuer Token erzeugt. Die alte
+Firmware schaltete stattdessen Taster 2 → Relais 1,
 Taster 3 → Relais 2, Taster 4 → Relais 3 (Taster 1 ohne Relaisfunktion); diese
 Zuordnung wurde bewusst **nicht** übernommen, weil Taster 4 heute Pairing/Reset
 auslöst. Die 5-s-Halteerkennung ist im Code (`buttons.*`, `standby.cpp`) noch
@@ -209,7 +211,7 @@ Fehlt das Token: `401 {"ok":false,"error":"Token fehlt oder falsch"}`.
 | POST | `/api/calibrate` | `{"socket":1,"watts":60}` | Kalibrierung |
 | GET | `/api/scan` | – | WLAN-Suche |
 | POST | `/api/wifi` | `{"ssid":"…","pass":"…"}` | WLAN speichern + Neustart |
-| POST | `/api/reset` | – | WLAN-Zugangsdaten löschen |
+| POST | `/api/reset` | – | WLAN-Zugangsdaten **und API-Token** löschen; beim Neustart wird ein neuer Token erzeugt |
 
 Beispiel:
 

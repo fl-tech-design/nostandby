@@ -270,11 +270,12 @@ void handleWifi() {
 }
 
 void handleReset() {
-  settings::clearWifi();
+  settings::clearNetwork();
 
   JsonDocument out;
   out["ok"] = true;
-  out["message"] = "WLAN-Zugangsdaten geloescht - Setup-Modus nach Neustart";
+  out["message"] =
+      "WLAN-Zugangsdaten und API-Token geloescht - neuer Token nach Neustart";
   sendJson(out);
 
   wificonfig::rebootSoon(1500);

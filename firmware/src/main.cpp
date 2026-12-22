@@ -73,8 +73,9 @@ void handleButton4() {
 
   if (hold >= RESET_HOLD_MS && !resetLatch) {
     resetLatch = true;
-    Serial.println("[reset] WLAN-Zugangsdaten loeschen -> Neustart im Setup-Modus");
-    settings::clearWifi();
+    Serial.println(
+        "[reset] WLAN-Zugangsdaten + API-Token loeschen -> Neustart im Setup-Modus");
+    settings::clearNetwork();
     delay(300);
     ESP.restart();
   }

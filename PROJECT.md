@@ -9,8 +9,8 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Firmware** (Steckdose) | **0.1.2** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.3.3** | `app/pubspec.yaml` (`0.3.3+7`), sichtbar in Einstellungen → Versionen |
+| **Firmware** (Steckdose) | **0.1.3** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
+| **App** (Handy) | **0.3.4** | `app/pubspec.yaml` (`0.3.4+8`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -36,7 +36,9 @@ Steuerung über eine Flutter-App im Heimnetz (kein Fernzugriff).
 **Mux-Kanäle** (per `muxscan` geprüft): 0–3 = Taster 4/3/1/2 · **4, 6, 7 = ACS712** · 5 = tot (alte Firmware las dort „Sensor 2" → immer 0).
 
 **Taster:** 1–3 = Steckdose 1–3 im **1:1-Mapping** (5 s halten = ein/aus) ·
-**4 = Pairing (5 s) / WLAN-Reset (12 s)**. Zuordnung am 22.12.2026 festgelegt
+**4 = Pairing (5 s) / WLAN-Reset (12 s)** – der Reset löscht seit Firmware 0.1.3
+**SSID, Passwort und API-Token** (neuer Token beim nächsten Boot). Zuordnung am
+22.12.2026 festgelegt
 (Issue #2): die alte Firmware schaltete anders (T2→Relais 1, T3→Relais 2,
 T4→Relais 3, T1 ohne Funktion) – bewusst verworfen, weil T4 seit v0.1.0
 Pairing/Reset ist. Die 5-s-Halten-Logik selbst ist noch nicht mit Last erprobt.
@@ -59,7 +61,7 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.3.3)
+## App (`app/`, Flutter, v0.3.4)
 
 `main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
 `api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
@@ -87,10 +89,11 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · am Handy noch nicht erprobt |
-| Netzwerk entfernen (SSID/Passwort löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · alternativ Taster 4 12 s |
+| Netzwerk entfernen (SSID/Passwort/Token löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · **Firmware 0.1.3: löscht auch den API-Token, beim Boot wird ein neuer erzeugt** · alternativ Taster 4 12 s |
 | Fehlerkarte im Reiter Steckdosen | ✅ App 0.3.3: unterscheidet Verbindungsfehler (Hinweis „Gerät im Setup-Modus? → Reiter WLAN") und Token-Fehler (Pairing-Hinweis + Token-Button) |
+| Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.2 / App 0.3.3) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.3 / App 0.3.4) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |

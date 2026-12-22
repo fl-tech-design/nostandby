@@ -32,6 +32,10 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   DeviceStatus? _status;
   String? _error;
+
+  /// Gerät läuft im Setup-Modus: dort ist kein Token nötig, also kein
+  /// Token-Fehler anzeigen (nur Hinweis auf den Reiter WLAN).
+  bool _setupMode = false;
   bool _busy = false;
   bool _discovering = false;
   Timer? _timer;
@@ -105,6 +109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _status = status;
         _error = null;
+        _setupMode = false;
         for (final socket in status.sockets) {
           final history = _history.putIfAbsent(socket.id, () => <double>[]);
           history.add(socket.milliAmps);
@@ -118,6 +123,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await _tryPair();
       }
     } on TokenException {
+      // Im Setup-Modus ist kein Token noetig (Pairing ist dort offen) ->
+      // ruhiger Hinweis statt Token-Fehler.
+      if (_setupMode) return;
+      if (await _isSetupMode()) {
+        if (!mounted) return;
+        setState(() {
+          _setupMode = true;
+          _error = null;
+        });
+        return;
+      }
+
       // Kein gueltiges Token: Pairing versuchen. Klappt, solange das
       // Pairing-Fenster offen ist (Taster 4 fuenf Sekunden halten).
       final token = await _tryPair();
@@ -132,6 +149,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
+    }
+  }
+
+  /// Fragt ohne Token ab, ob das Gerät im Setup-Modus laeuft (/api/info ist frei).
+  Future<bool> _isSetupMode() async {
+    try {
+      final info = await ApiClient(widget.client.baseUrl).info();
+      return (info['mode'] as String?) == 'setup';
+    } on Exception {
+      return false;
     }
   }
 
@@ -164,6 +191,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_setupMode) return _buildSetupModeCard();
+
     final status = _status;
 
     if (status == null && _error == null) {
@@ -183,6 +212,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  /// Ruhiger Hinweis, solange das Gerät im Setup-Modus läuft:
+  /// dort ist kein Token nötig, die Einrichtung läuft über den Reiter WLAN.
+  Widget _buildSetupModeCard() {
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        Card(
+          color: scheme.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text('Setup-Modus aktiv',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                const Text(
+                  'Das Gerät ist im Einrichtungs-Modus (WLAN "NoStandby-Setup"). '
+                  'Hier gibt es noch nichts zu schalten und es wird kein Token '
+                  'gebraucht. Bitte im Reiter WLAN einrichten: QR-Code vom Router '
+                  'scannen oder SSID/Passwort eingeben, dann "Speichern & Neustart".',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Adresse: ${widget.host}',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

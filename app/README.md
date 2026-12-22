@@ -90,14 +90,16 @@ der Rückseite des Routers oder in der Router-App des Anbieters.
 ## Netzwerk entfernen (Gerät in den Setup-Modus zurückversetzen)
 
 Im Reiter **WLAN** → Karte „3. Speichern" → Button **Netzwerk entfernen**
-(Sicherheitsabfrage). Er löscht SSID und Passwort auf der Steckdose
-(`POST /api/reset`); das API-Token bleibt erhalten. Das Gerät startet neu in
-den Setup-Modus (WLAN `NoStandby-Setup`, `http://192.168.4.1`).
+(Sicherheitsabfrage). Er löscht auf der Steckdose SSID, Passwort **und den
+API-Token** (`POST /api/reset`, ab Firmware 0.1.3); beim Neustart erzeugt die
+Firmware automatisch einen **neuen Token**. Das Gerät startet in den Setup-Modus
+(WLAN `NoStandby-Setup`, `http://192.168.4.1`).
 
 Danach setzt die App die Geräteadresse **automatisch** auf `http://192.168.4.1`
-zurück und zeigt im Reiter WLAN einen Hinweis: Handy mit `NoStandby-Setup`
-verbinden → QR-Code scannen (oder SSID/Passwort eintippen) → **Speichern &
-Neustart**. Ohne App geht es auch mit **Taster 4, 12 s**.
+zurück, leert SSID-/Passwortfeld und zeigt im Reiter WLAN einen Hinweis: Handy
+mit `NoStandby-Setup` verbinden → QR-Code scannen (oder SSID/Passwort eintippen)
+→ **Speichern & Neustart**. Den neuen Token holt die App dabei automatisch per
+Pairing. Ohne App geht es auch mit **Taster 4, 12 s**.
 
 ## Was die App kann
 

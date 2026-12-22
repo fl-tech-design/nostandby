@@ -95,7 +95,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Discovery (IP automatisch finden) | ✅ eingebaut |
 | App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
-| **Geräteliste (mehrere Steckdosen)** | ✅ App 0.4.0: Startseite als Liste (Name, Adresse, aktiv), ＋ = Discovery / QR / manuell, Migration der alten Einzelwerte, Duplikat-Prüfung, Auto-Adress-Heilung (Token-Abgleich). **App 0.4.1: frische Installation startet leer** (kein Phantom „Steckdose 1" mit 192.168.4.1); Platzhalter ohne Token wird beim Start entfernt. Gerätetest offen (Issue #4) |
+| **Geräteliste (mehrere Steckdosen)** | ✅ App 0.4.0: Startseite als Liste (Name, Adresse, aktiv), ＋ = Discovery / QR / manuell, Migration der alten Einzelwerte, Duplikat-Prüfung, Auto-Adress-Heilung (Token-Abgleich). **App 0.4.1: frische Installation startet leer** (kein Phantom „Steckdose 1" mit 192.168.4.1); Platzhalter ohne Token wird beim Start entfernt. **Gerätetest bestanden** (erstes Handy: Migration/Live-Werte/QR; zweites Handy: per QR übernommen) |
 | **QR-Teilen einer Steckdose** | ✅ App 0.4.0: QR unter „QR-Code zeigen" (Liste/Einstellungen/Detail), Format `nostandby://device?v=1&n=…&h=…&t=…`; Scanner erkennt WLAN- und Steckdosen-QR. Token steht im QR im Klartext; Taster 4/12 s macht alte QR ungültig |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · **am Gerät getestet 22.12.2026** (Netzwerk entfernen → Setup-AP → QR-Scan → speichern → wieder im Heimnetz) |
@@ -167,11 +167,20 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-Geräteliste (#4, in App 0.4.0 umgesetzt – Gerätetest offen), GitHub Actions (#5),
+GitHub Actions (#5),
 Releases (#6), iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 
-Geschlossen: Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
+Geschlossen: **Geräteliste (#4, geschlossen 23.12.2026)** – App 0.4.0/0.4.1:
+`device.dart`/`device_store.dart` (JSON-Liste in shared_preferences, Migration
+der Einzelwerte), `device_finder.dart` (Adress-Heilung über Token-Abgleich),
+`devices_screen.dart` (Startseite als Liste, ＋ = Discovery/QR/manuell),
+`device_detail_screen.dart` (Geräte-Menü) und `device_qr.dart` +
+`device_qr_screen.dart` (QR-Teilen, `qr_flutter`). App 0.4.1 entfernt
+Phantom-Einträge (192.168.4.1 ohne Token), frische Installation startet leer.
+**Gerätetest:** erstes Handy (Migration, Live-Werte, QR-Anzeige), zweites Handy
+(Steckdose per QR übernommen). 37 Unit-Tests.
+Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
 (Annahme 20 A bleibt), Sensoren werden voraussichtlich ersetzt.
 Taster-Zuordnung (#2) – 1:1-Mapping entschieden (T1→Dose 1, T2→Dose 2,
 T3→Dose 3, T4 = Pairing/Reset); die abweichende Zuordnung der alten Firmware

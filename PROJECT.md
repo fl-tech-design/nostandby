@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.2** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.3.0** | `app/pubspec.yaml` (`0.3.0+4`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.3.1** | `app/pubspec.yaml` (`0.3.1+5`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -59,7 +59,7 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.3.0)
+## App (`app/`, Flutter, v0.3.1)
 
 `main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
 `api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
@@ -82,7 +82,8 @@ Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · am Handy noch nicht erprobt |
-| Versionen getrennt (Firmware 0.1.2 / App 0.3.0) + Anzeige | ✅ |
+| Netzwerk entfernen (SSID/Passwort löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · alternativ Taster 4 12 s |
+| Versionen getrennt (Firmware 0.1.2 / App 0.3.1) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
@@ -154,9 +155,9 @@ T3→Dose 3, T4 = Pairing/Reset); die abweichende Zuordnung der alten Firmware
 WLAN-QR-Code (#3) – in App 0.3.0 umgesetzt: `wifi_qr.dart` (Parser) +
 `qr_scan_screen.dart` (Kamera, `mobile_scanner`), Knopf im WLAN-Reiter nur auf
 Android; füllt SSID/Passwort, speichert nicht automatisch. Ticket am 22.12.2026
-neu gefasst: **Gerätetest offen** (Netzwerk löschen → Setup-AP → QR scannen →
-speichern); offener Punkt darin: nach „Zurücksetzen" soll die App automatisch
-auf `http://192.168.4.1` zurückfallen (+ Hinweis), und der Button „Zurücksetzen"
-soll ggf. „Netzwerk entfernen" heißen (mit Sicherheitsabfrage).
+neu gefasst; App 0.3.1: „Netzwerk entfernen“ (Sicherheitsabfrage) löscht
+SSID/Passwort und setzt die App-Adresse automatisch auf `http://192.168.4.1`
+zurück (+ Hinweis im Reiter WLAN). **Gerätetest offen** (Netzwerk entfernen →
+Setup-AP → QR scannen → speichern).
 
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

@@ -14,6 +14,7 @@ class SetupScreen extends StatefulWidget {
     required this.client,
     required this.onDiscover,
     required this.onToken,
+    required this.onUseSetupHost,
   });
 
   final ApiClient client;
@@ -23,6 +24,9 @@ class SetupScreen extends StatefulWidget {
 
   /// Speichert das API-Token (Pairing im Setup-WLAN)
   final Future<void> Function(String token) onToken;
+
+  /// Setzt die Geräteadresse auf den Setup-Modus (http://192.168.4.1) zurück
+  final Future<void> Function() onUseSetupHost;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -35,6 +39,9 @@ class _SetupScreenState extends State<SetupScreen> {
   List<WifiNetwork> _networks = const <WifiNetwork>[];
   Map<String, dynamic>? _info;
   String? _message;
+
+  /// Hinweis nach "Netzwerk entfernen": Gerät ist im Setup-Modus
+  String? _setupHint;
   bool _loading = false;
   bool _showPassword = false;
 
@@ -67,10 +74,15 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() {
         _info = info;
         _message = null;
+        // Gerät wieder erreichbar -> Setup-Hinweis nicht mehr nötig
+        _setupHint = null;
       });
     } on Exception catch (e) {
       if (!mounted) return;
-      setState(() => _message = 'Gerät nicht erreichbar: $e');
+      setState(() {
+        // Während des Setup-Hinweises ist "nicht erreichbar" normal
+        if (_setupHint == null) _message = 'Gerät nicht erreichbar: $e';
+      });
     }
   }
 
@@ -158,15 +170,57 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   }
 
+  /// Sicherheitsabfrage vor dem Löschen der WLAN-Zugangsdaten.
+  Future<bool> _confirmReset() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Netzwerk entfernen?'),
+        content: const Text(
+          'Die gespeicherten WLAN-Zugangsdaten (SSID und Passwort) werden auf '
+          'der Steckdose gelöscht. Das Gerät startet danach im Setup-Modus '
+          '(WLAN "NoStandby-Setup"). Das API-Token bleibt erhalten.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Entfernen'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  /// Löscht SSID und Passwort auf dem Gerät ("Netzwerk entfernen") und stellt
+  /// die App-Adresse auf den Setup-Modus (http://192.168.4.1) zurück.
   Future<void> _reset() async {
-    setState(() => _loading = true);
+    if (!await _confirmReset()) return;
+    if (!mounted) return;
+
+    setState(() {
+      _loading = true;
+      _message = null;
+    });
     try {
       await widget.client.resetWifi();
+      // Gerät bootet in den Setup-AP -> App auf Standard-Adresse zurücksetzen
+      await widget.onUseSetupHost();
       if (!mounted) return;
-      setState(() => _message = 'Zugangsdaten gelöscht, Gerät startet im Setup-Modus neu.');
+      setState(() {
+        _setupHint =
+            'Netzwerk entfernt. Das Gerät ist jetzt im Setup-Modus: WLAN '
+            '"NoStandby-Setup" (Passwort: nostandby), Adresse '
+            'http://192.168.4.1. Bitte das Handy mit diesem WLAN verbinden.';
+        _message = null;
+      });
     } on Exception catch (e) {
       if (!mounted) return;
-      setState(() => _message = 'Zurücksetzen fehlgeschlagen: $e');
+      setState(() => _message = 'Netzwerk entfernen fehlgeschlagen: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -192,6 +246,20 @@ class _SetupScreenState extends State<SetupScreen> {
                   'Das Gerät ist dann unter http://192.168.4.1 erreichbar.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
+                if (_setupHint != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _setupHint!,
+                      style: TextStyle(color: scheme.onPrimaryContainer),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 if (_info != null)
                   Text(
@@ -311,7 +379,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     const SizedBox(width: 8),
                     OutlinedButton(
                       onPressed: _loading ? null : _reset,
-                      child: const Text('Zurücksetzen'),
+                      child: const Text('Netzwerk entfernen'),
                     ),
                   ],
                 ),

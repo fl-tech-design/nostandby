@@ -36,7 +36,7 @@ Oben rechts über das Netzwerk-Symbol einstellbar, gespeichert in
 | Reiter | Inhalt |
 |---|---|
 | **Steckdosen** | Live-Status aller drei Steckdosen (mA, W, Zustand, Restzeit), Schalter, Fehlerhinweis bei fehlender Verbindung |
-| **WLAN** | Setup-Anleitung, Netzsuche, **QR-Code vom Router scannen** (nur Android), SSID/Passwort, Speichern & Neustart, Zurücksetzen |
+| **WLAN** | Setup-Anleitung, Netzsuche, **QR-Code vom Router scannen** (nur Android), SSID/Passwort, Speichern & Neustart, Netzwerk entfernen |
 | **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte |
 
 ## APK aufs Handy bringen
@@ -84,12 +84,24 @@ der Rückseite des Routers oder in der Router-App des Anbieters.
 - Die APK wird dadurch ca. 3–10 MB größer (MLKit ist mit eingepackt, funktioniert
   also ohne Play-Dienste-Download).
 
+## Netzwerk entfernen (Gerät in den Setup-Modus zurückversetzen)
+
+Im Reiter **WLAN** → Karte „3. Speichern" → Button **Netzwerk entfernen**
+(Sicherheitsabfrage). Er löscht SSID und Passwort auf der Steckdose
+(`POST /api/reset`); das API-Token bleibt erhalten. Das Gerät startet neu in
+den Setup-Modus (WLAN `NoStandby-Setup`, `http://192.168.4.1`).
+
+Danach setzt die App die Geräteadresse **automatisch** auf `http://192.168.4.1`
+zurück und zeigt im Reiter WLAN einen Hinweis: Handy mit `NoStandby-Setup`
+verbinden → QR-Code scannen (oder SSID/Passwort eintippen) → **Speichern &
+Neustart**. Ohne App geht es auch mit **Taster 4, 12 s**.
+
 ## Was die App kann
 
 | Reiter | Funktion |
 |---|---|
 | Steckdosen | Ein/Aus-Schalter, mA, W, Zustand, Grund, Restzeit bis Abschaltung, Warnung bei Messbereichsende |
-| WLAN | Netze suchen, QR-Code vom Router scannen (nur Android), SSID/Passwort speichern (Neustart), Zugangsdaten zurücksetzen |
+| WLAN | Netze suchen, QR-Code vom Router scannen (nur Android), SSID/Passwort speichern (Neustart), Netzwerk entfernen (SSID/Passwort löschen, Gerät zurück in den Setup-Modus) |
 | Einstellungen | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung, aktuelle Messwerte |
 
 ## Wichtig beim Testen

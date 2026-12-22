@@ -184,6 +184,7 @@ class _HomeShellState extends State<HomeShell> {
         client: _client,
         onDiscover: _discover,
         onToken: widget.onTokenChanged,
+        onUseSetupHost: () => widget.onHostChanged(kSetupHost),
       ),
       SettingsScreen(client: _client, token: widget.token, appVersion: widget.appVersion),
     ];

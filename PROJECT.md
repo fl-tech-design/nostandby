@@ -70,6 +70,11 @@ Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
 `mobile_scanner`) · `settings_screen.dart` (Schwellen, Timer, Kalibrierung,
 **API-Token anzeigen**).
 
+**App-Icon:** Quelle `app/assets/icon/app_icon.png` (mit **Qwen-Image** erstellt,
+manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher.png`
+(48/72/96/144/192 px, ImageMagick). Bildnachweis in `README.md` →
+„Bildnachweis" und `app/assets/icon/README.md`.
+
 ## Aktueller Stand
 
 | Funktion | Status |

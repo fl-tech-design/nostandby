@@ -93,3 +93,12 @@ OFF ──(Taste 5 s)──► PROBE (10 s Blindfenster für Einschaltstrom)
   Wenn feinere Messung nötig wird: ADS1115 nachrüsten (siehe `firmware/README.md`).
 - **GPIO15 (D8, Relais 3)** ist ein Boot-Strapping-Pin mit Pull-Down: Relais 3
   kann beim Einschalten kurz anziehen. Nicht per Software vermeidbar.
+
+## Bildnachweis
+
+- **App-Icon** (`app/assets/icon/app_icon.png`, Quelle für die Android-Größen
+  in `app/android/app/src/main/res/mipmap-*`): erstellt mit **Qwen-Image**
+  (KI-Bildgenerator), anschließend manuell überarbeitet.
+  Details: `app/assets/icon/README.md`.
+- Alles andere (Code, Doku, Schaltplan-Beschreibungen) stammt aus diesem Projekt
+  und steht unter der MIT-Lizenz (siehe `LICENSE`).

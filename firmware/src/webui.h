@@ -21,17 +21,38 @@ button.off{background:#8a3030}
 <h1>NoStandby</h1><div id="info">lade ...</div>
 <div id="cards"></div>
 <script>
-function tok(){let t=localStorage.getItem('ns_token');
-  if(!t){t=prompt('API-Token (aus der App):');if(t)localStorage.setItem('ns_token',t.trim());}
-  return t||'';}
+let tokCache=null;
+async function tok(){
+  if(tokCache)return tokCache;
+  const stored=localStorage.getItem('ns_token');
+  if(stored){tokCache=stored;return stored;}
+  // Im Setup-Modus ist /api/pair offen -> Token automatisch holen (kein Prompt).
+  try{
+    const r=await fetch('/api/pair');
+    if(r.ok){const j=await r.json();
+      if(j.token){tokCache=j.token;localStorage.setItem('ns_token',j.token);return j.token;}}
+  }catch(e){}
+  const t=prompt('API-Token (aus der App):');
+  if(t){tokCache=t.trim();localStorage.setItem('ns_token',tokCache);}
+  return tokCache||'';
+}
+async function status(){
+  let r=await fetch('/api/status',{headers:{'X-Token':await tok()}});
+  if(r.status===401){ // Token veraltet -> neu holen (Setup-Modus: automatisch) und 1x wiederholen
+    localStorage.removeItem('ns_token');tokCache=null;
+    r=await fetch('/api/status',{headers:{'X-Token':await tok()}});
+  }
+  return r;
+}
 async function refresh(){
   try{
-    const r=await fetch('/api/status',{headers:{'X-Token':tok()}});
-    if(r.status===401){localStorage.removeItem('ns_token');
+    const r=await status();
+    if(r.status===401){
       document.getElementById('info').textContent='Token fehlt/falsch - Seite neu laden';return;}
     const d=await r.json();
     document.getElementById('info').textContent=
-      d.mode+' | '+d.ip+' | '+(d.rssi?d.rssi+' dBm':'')+' | '+d.timeout_s+' s Timer';
+      (d.mode==='setup'?'Setup-Modus - WLAN ueber die App einrichten':'Heimnetz')+
+      ' | '+d.ip+' | '+(d.rssi?d.rssi+' dBm':'')+' | '+d.timeout_s+' s Timer';
     let html='';
     for(const s of d.sockets){
       html+='<div class="card"><h2>Steckdose '+s.id+
@@ -49,7 +70,7 @@ async function refresh(){
 }
 async function setSock(id,on){
   await fetch('/api/socket/'+id,{method:'POST',
-    headers:{'Content-Type':'application/json','X-Token':tok()},body:JSON.stringify({on:on==1})});
+    headers:{'Content-Type':'application/json','X-Token':await tok()},body:JSON.stringify({on:on==1})});
   refresh();
 }
 refresh();setInterval(refresh,2000);

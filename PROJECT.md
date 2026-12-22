@@ -9,7 +9,7 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Firmware** (Steckdose) | **0.1.3** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
+| **Firmware** (Steckdose) | **0.1.4** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
 | **App** (Handy) | **0.3.4** | `app/pubspec.yaml` (`0.3.4+8`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
@@ -92,8 +92,9 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Netzwerk entfernen (SSID/Passwort/Token löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · **Firmware 0.1.3: löscht auch den API-Token, beim Boot wird ein neuer erzeugt** · alternativ Taster 4 12 s |
 | Fehlerkarte im Reiter Steckdosen | ✅ App 0.3.3: unterscheidet Verbindungsfehler (Hinweis „Gerät im Setup-Modus? → Reiter WLAN") und Token-Fehler (Pairing-Hinweis + Token-Button) |
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
+| Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.3 / App 0.3.4) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.4 / App 0.3.4) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |

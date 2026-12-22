@@ -203,7 +203,7 @@ Fehlt das Token: `401 {"ok":false,"error":"Token fehlt oder falsch"}`.
 
 | Methode | Pfad | Body / Parameter | Zweck |
 |---|---|---|---|
-| GET | `/` | – | Statusseite (Browser) |
+| GET | `/` | – | Statusseite (Browser); im Setup-Modus holt sie den Token automatisch per `/api/pair` (kein Prompt), im Heimnetz fragt sie einmal nach dem Token |
 | GET | `/api/info` | – | Firmware, Modus, IP |
 | GET | `/api/status` | – | Alle Steckdosen + Einstellungen |
 | POST | `/api/socket/1..3` | `{"on":true}` | Steckdose schalten |

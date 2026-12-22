@@ -101,6 +101,11 @@ mit `NoStandby-Setup` verbinden → QR-Code scannen (oder SSID/Passwort eintippe
 → **Speichern & Neustart**. Den neuen Token holt die App dabei automatisch per
 Pairing. Ohne App geht es auch mit **Taster 4, 12 s**.
 
+Hinweis: Solange das Handy im Setup-WLAN hängt, bietet Android „Im Netzwerk
+anmelden" an (Captive Portal). Tippst du darauf, öffnet der Browser die
+Statusseite der Steckdose – seit Firmware 0.1.4 holt sie sich den Token dort
+selbst, es kommt **keine Token-Abfrage** mehr.
+
 ## Was die App kann
 
 | Reiter | Funktion |

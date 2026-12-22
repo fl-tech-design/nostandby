@@ -88,7 +88,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
-| WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · am Handy noch nicht erprobt |
+| WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · **am Gerät getestet 22.12.2026** (Netzwerk entfernen → Setup-AP → QR-Scan → speichern → wieder im Heimnetz) |
 | Netzwerk entfernen (SSID/Passwort/Token löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · **Firmware 0.1.3: löscht auch den API-Token, beim Boot wird ein neuer erzeugt** · alternativ Taster 4 12 s |
 | Fehlerkarte im Reiter Steckdosen | ✅ App 0.3.3: unterscheidet Verbindungsfehler (Hinweis „Gerät im Setup-Modus? → Reiter WLAN") und Token-Fehler (Pairing-Hinweis + Token-Button) |
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
@@ -145,6 +145,9 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 - Kein Fernzugriff: nur LAN, kein Port-Forwarding, keine Cloud/Telemetrie.
 - API-Token (`X-Token`, 32 Hex) in `/config.json`; Pairing nur im Setup-AP
   oder nach 5 s Taster 4 (physischer Zugriff).
+- **Im Setup-Modus ist Pairing offen** (`/api/pair`) – der Token schützt dort
+  nicht, sondern erst den Zugriff im Heimnetz. Deshalb holt sich auch die
+  Browser-Seite der Steckdose den Token im Setup-Modus automatisch (FW 0.1.4).
 - HTTP statt HTTPS (bewusst, lokales Netz). Setup-AP: `NoStandby-Setup` / `nostandby`.
 - `legacy/` (alte .ino mit Klartext-Passwörtern) ist **nicht** im Repo.
 - **Token nicht im Repo** (public): holen per Serial-Log (`[cfg] API-Token: …`)
@@ -163,12 +166,15 @@ Geschlossen: Strommessung/Sensor-Typ (#1) – Sensor-Definition abgeschlossen
 Taster-Zuordnung (#2) – 1:1-Mapping entschieden (T1→Dose 1, T2→Dose 2,
 T3→Dose 3, T4 = Pairing/Reset); die abweichende Zuordnung der alten Firmware
 (T2→D1, T3→D2, T4→D3) wurde bewusst verworfen.
-WLAN-QR-Code (#3) – in App 0.3.0 umgesetzt: `wifi_qr.dart` (Parser) +
-`qr_scan_screen.dart` (Kamera, `mobile_scanner`), Knopf im WLAN-Reiter nur auf
-Android; füllt SSID/Passwort, speichert nicht automatisch. Ticket am 22.12.2026
-neu gefasst; App 0.3.1: „Netzwerk entfernen“ (Sicherheitsabfrage) löscht
-SSID/Passwort und setzt die App-Adresse automatisch auf `http://192.168.4.1`
-zurück (+ Hinweis im Reiter WLAN). **Gerätetest offen** (Netzwerk entfernen →
-Setup-AP → QR scannen → speichern).
+WLAN-QR-Code (#3, **geschlossen 22.12.2026**) – App 0.3.0: `wifi_qr.dart`
+(Parser, 8 Unit-Tests) + `qr_scan_screen.dart` (Kamera, `mobile_scanner`),
+Knopf im WLAN-Reiter nur auf Android; füllt SSID/Passwort, speichert nicht
+automatisch. App 0.3.1–0.3.4: „Netzwerk entfernen“ (Sicherheitsabfrage, leert
+die Felder, App springt auf `http://192.168.4.1`), Gerätesuche 4× alle 5 s,
+im Setup-Modus keine Token-Meldung. Firmware 0.1.3: Reset löscht auch den
+API-Token (neuer Token beim Boot). Firmware 0.1.4: Browser-Seite holt den Token
+im Setup-Modus automatisch – Androids Captive-Portal („Im Netzwerk anmelden“)
+öffnete diese Seite und verlangte vorher einen Token. **Gerätetest bestanden
+22.12.2026.**
 
 Kanban-Board: GitHub Projects (Scope `project` nötig: `gh auth refresh -s project`).

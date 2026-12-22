@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.4** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.4.0** | `app/pubspec.yaml` (`0.4.0+9`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.4.1** | `app/pubspec.yaml` (`0.4.1+10`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -61,7 +61,7 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.4.0)
+## App (`app/`, Flutter, v0.4.1)
 
 `main.dart` (Navigation, Startseite = Geräteliste, Discovery + Adress-Heilung) ·
 `device.dart` (Modell `NoStandbyDevice`: id, Name, Host, Token) ·
@@ -95,7 +95,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Discovery (IP automatisch finden) | ✅ eingebaut |
 | App holt Token automatisch | ✅ (Taster 4, 5 s halten → App pairt sich selbst) |
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
-| **Geräteliste (mehrere Steckdosen)** | ✅ App 0.4.0: Startseite als Liste (Name, Adresse, aktiv), ＋ = Discovery / QR / manuell, Migration der alten Einzelwerte, Duplikat-Prüfung, Auto-Adress-Heilung (Token-Abgleich). **Gerätetest offen** (Issue #4) |
+| **Geräteliste (mehrere Steckdosen)** | ✅ App 0.4.0: Startseite als Liste (Name, Adresse, aktiv), ＋ = Discovery / QR / manuell, Migration der alten Einzelwerte, Duplikat-Prüfung, Auto-Adress-Heilung (Token-Abgleich). **App 0.4.1: frische Installation startet leer** (kein Phantom „Steckdose 1" mit 192.168.4.1); Platzhalter ohne Token wird beim Start entfernt. Gerätetest offen (Issue #4) |
 | **QR-Teilen einer Steckdose** | ✅ App 0.4.0: QR unter „QR-Code zeigen" (Liste/Einstellungen/Detail), Format `nostandby://device?v=1&n=…&h=…&t=…`; Scanner erkennt WLAN- und Steckdosen-QR. Token steht im QR im Klartext; Taster 4/12 s macht alte QR ungültig |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · **am Gerät getestet 22.12.2026** (Netzwerk entfernen → Setup-AP → QR-Scan → speichern → wieder im Heimnetz) |
@@ -104,7 +104,7 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.4 / App 0.4.0) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.4 / App 0.4.1) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |

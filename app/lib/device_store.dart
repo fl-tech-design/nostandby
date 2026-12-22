@@ -145,8 +145,8 @@ class DeviceStore {
     await save();
   }
 
-  /// Stellt sicher, dass mindestens ein Gerät existiert (Standardverhalten
-  /// wie bis App 0.3.x: Setup-Adresse 192.168.4.1).
+  /// Stellt sicher, dass ein aktives Gerät existiert – nur für den Fall, dass
+  /// im Setup-Modus (192.168.4.1) Adresse oder Token gespeichert werden sollen.
   Future<NoStandbyDevice> ensureDevice() async {
     final NoStandbyDevice? current = active;
     if (current != null) return current;
@@ -158,6 +158,26 @@ class DeviceStore {
         token: '',
       ),
     );
+  }
+
+  /// Entfernt Platzhalter aus früheren Versionen: Einträge mit Setup-Adresse
+  /// (192.168.4.1) **und ohne Token** sind nie eine gekoppelte Steckdose
+  /// gewesen. Ein echtes Gerät im Setup-Modus behält seinen Token, wird also
+  /// nicht angetastet.
+  ///
+  /// Rückgabe: Anzahl der entfernten Einträge.
+  Future<int> removePlaceholders() async {
+    final int before = _devices.length;
+    _devices.removeWhere((NoStandbyDevice d) => d.isUnconfigured);
+    if (_devices.length == before) return 0;
+
+    if (_devices.isEmpty) {
+      _activeId = '';
+    } else if (!_devices.any((NoStandbyDevice d) => d.id == _activeId)) {
+      _activeId = _devices.first.id;
+    }
+    await save();
+    return before - _devices.length;
   }
 
   Future<void> save() async {

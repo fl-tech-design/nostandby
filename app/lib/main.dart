@@ -19,8 +19,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final store = await DeviceStore.load(prefs);
-  // Wie bis App 0.3.x: ohne gespeicherte Adresse mit 192.168.4.1 starten
-  await store.ensureDevice();
+  // Platzhalter aus früheren Versionen (192.168.4.1 ohne Token) aufräumen.
+  // Eine frische Installation startet leer und zeigt "Steckdose suchen".
+  await store.removePlaceholders();
   final info = await PackageInfo.fromPlatform();
   runApp(NoStandbyApp(store: store, appVersion: info.version));
 }
@@ -93,15 +94,14 @@ class _HomeShellState extends State<HomeShell> {
       );
 
   Future<void> _setActiveToken(String token) async {
-    final NoStandbyDevice? active = _active;
-    if (active == null) return;
+    // Ohne Gerät (frische Installation im Setup-Modus): jetzt anlegen
+    final NoStandbyDevice active = _active ?? await _store.ensureDevice();
     await _store.update(active.copyWith(token: token.trim()));
     widget.onStoreChanged();
   }
 
   Future<void> _setActiveHost(String host) async {
-    final NoStandbyDevice? active = _active;
-    if (active == null) return;
+    final NoStandbyDevice active = _active ?? await _store.ensureDevice();
     await _store.update(
       active.copyWith(host: NoStandbyDevice.normalizeHost(host)),
     );

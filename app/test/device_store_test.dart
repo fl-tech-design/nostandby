@@ -63,6 +63,52 @@ void main() {
       expect(store.devices, hasLength(1));
     });
 
+    test('removePlaceholders räumt nur 192.168.4.1 ohne Token weg', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final store = await DeviceStore.load(prefs);
+
+      // Platzhalter aus App 0.4.0 (frische Installation)
+      await store.add(
+        const NoStandbyDevice(
+          id: 'p',
+          name: 'Steckdose 1',
+          host: NoStandbyDevice.setupHost,
+          token: '',
+        ),
+      );
+      // echtes Gerät im Heimnetz
+      await store.add(
+        const NoStandbyDevice(
+          id: 'e',
+          name: 'Küche',
+          host: 'http://192.168.1.11',
+          token: 'bb',
+        ),
+      );
+      // echtes Gerät im Setup-Modus: Setup-Adresse, aber mit Token
+      await store.add(
+        const NoStandbyDevice(
+          id: 's',
+          name: 'Flur',
+          host: NoStandbyDevice.setupHost,
+          token: 'cc',
+        ),
+      );
+      await store.setActive('p');
+
+      final int removed = await store.removePlaceholders();
+
+      expect(removed, 1);
+      expect(store.devices.map((NoStandbyDevice d) => d.id), <String>['e', 's']);
+      // aktives Gerät war der Platzhalter -> erstes verbleibendes wird aktiv
+      expect(store.activeId, 'e');
+
+      final reloaded = await DeviceStore.load(prefs);
+      expect(reloaded.devices, hasLength(2));
+      expect(await reloaded.removePlaceholders(), 0);
+    });
+
     test('add/update/remove/setActive werden gespeichert', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();

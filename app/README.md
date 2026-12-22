@@ -31,7 +31,9 @@ die alten Einzelwerte `nostandby_host`/`nostandby_token` werden beim ersten
 Start automatisch übernommen.
 
 - Startseite **Steckdosen** = Kartenliste (Name, Adresse, aktives Gerät).
-  Antippen öffnet die Steuerung mit Live-Werten.
+  Antippen öffnet die Steuerung mit Live-Werten. Eine frische Installation
+  startet **leer** („Steckdose suchen"); Platzhalter mit der Setup-Adresse
+  `192.168.4.1` und ohne Token werden beim Start entfernt.
 - **＋ Steckdose**: im Netz suchen (UDP-Discovery), QR-Code scannen oder von
   Hand eintragen. Beim Suchen werden auch geänderte DHCP-Adressen über den
   Token wieder zugeordnet.

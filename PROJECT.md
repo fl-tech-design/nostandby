@@ -176,11 +176,14 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   Assets `nostandby-firmware-0.1.4.bin` (395 KB) und
   `nostandby-app-0.4.1-build10.apk` (70 MB). Laufzeit: Firmware 29 s,
   APK 6 m 43 s, Release 20 s.
-- Offener Schönheitsfehler: GitHub meldet *„Node.js 20 is deprecated"* für
-  `actions/checkout@v4`, `actions/cache@v4`, `actions/upload-artifact@v4`
-  (laufen erzwungen auf Node 24, nur Warnung). Aktuell wären checkout v7,
-  cache v6, upload-artifact v7, download-artifact v8 – Update erst nach
-  Prüfung der Release-Notes.
+- Actions am 23.12.2026 auf die aktuellen Major-Versionen gehoben (alle laufen
+  jetzt auf `node24`, die Warnung „Node.js 20 is deprecated" ist damit weg):
+  `checkout@v7.0.1`, `cache@v6.1.0`, `setup-java@v6.3.0`,
+  `upload-artifact@v7.0.2`, `download-artifact@v8.0.2`,
+  `subosito/flutter-action@v2.24.0`. Release-Notes geprüft (Breaking Changes
+  betreffen nur `pull_request_target`/`workflow_run` – hier nicht verwendet);
+  die genutzten Inputs `if-no-files-found`, `retention-days` und
+  `merge-multiple` in den neuen Versionen verifiziert.
 
 ## Sicherheit
 

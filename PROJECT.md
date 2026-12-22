@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.2** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.3.2** | `app/pubspec.yaml` (`0.3.2+6`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.3.3** | `app/pubspec.yaml` (`0.3.3+7`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -59,7 +59,7 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
 zurück auf ON.
 
-## App (`app/`, Flutter, v0.3.2)
+## App (`app/`, Flutter, v0.3.3)
 
 `main.dart` (Navigation, Host/Token in shared_preferences) · `models.dart` ·
 `api_client.dart` (X-Token, TokenException) · `discovery.dart` (UDP-Broadcast) ·
@@ -87,9 +87,10 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 | App zeigt Steckdosen | ✅ Schalten + Live-Werte bestätigt |
 | Verlaufsgraph (Sparkline 30 s je Steckdose) | ✅ App 0.2.1 |
 | WLAN-QR-Code des Routers scannen (füllt SSID/Passwort) | ✅ App 0.3.0, nur Android (`mobile_scanner`) · am Handy noch nicht erprobt |
-| Netzwerk entfernen (SSID/Passwort löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · alternativ Taster 4 12 s |
+| Netzwerk entfernen (SSID/Passwort löschen) | ✅ App 0.3.1: Button mit Sicherheitsabfrage, App springt danach automatisch auf `http://192.168.4.1` + Hinweis · App 0.3.3: SSID-/Passwortfeld wird dabei geleert · alternativ Taster 4 12 s |
+| Fehlerkarte im Reiter Steckdosen | ✅ App 0.3.3: unterscheidet Verbindungsfehler (Hinweis „Gerät im Setup-Modus? → Reiter WLAN") und Token-Fehler (Pairing-Hinweis + Token-Button) |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.2 / App 0.3.2) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.2 / App 0.3.3) + Anzeige | ✅ |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
 | **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |

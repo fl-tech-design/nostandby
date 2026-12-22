@@ -187,6 +187,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildErrorCard() {
+    // Token-Fehler (HTTP 401) und Verbindungsfehler brauchen unterschiedliche
+    // Hinweise: im Setup-Modus ist "nicht erreichbar" normal.
+    final bool tokenError = (_error ?? '').contains('Token');
+
     return Card(
       color: Theme.of(context).colorScheme.errorContainer,
       child: Padding(
@@ -195,7 +199,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              (_error ?? '').contains('Token')
+              tokenError
                   ? 'Token fehlt oder ist falsch'
                   : 'Keine Verbindung zu ${widget.host}',
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -203,15 +207,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 8),
             Text(_error ?? ''),
             const SizedBox(height: 8),
-            const Text(
-              'Token holen: an der Steckdose 5 s Taster 4 halten, dann '
-              '"Gerät suchen" tippen – Adresse und Token werden automatisch übernommen.',
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'WLAN ändern: 12 s Taster 4 halten -> Setup-WLAN "NoStandby-Setup" '
-              '(Passwort: nostandby), dann Reiter WLAN.',
-            ),
+            if (tokenError) ...<Widget>[
+              const Text(
+                'Token holen: an der Steckdose 5 s Taster 4 halten, dann '
+                '"Gerät suchen" tippen – Adresse und Token werden automatisch übernommen.',
+              ),
+            ] else ...<Widget>[
+              const Text(
+                'Gerät nicht erreichbar. Ist es im Setup-Modus (nach '
+                '"Netzwerk entfernen")? Dann im Reiter WLAN das Handy mit dem '
+                'WLAN "NoStandby-Setup" verbinden (Passwort: nostandby) und '
+                'dort weiterarbeiten.',
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               children: <Widget>[
@@ -225,11 +233,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onPressed: widget.onEditHost,
                   child: const Text('Adresse'),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: _editToken,
-                  child: const Text('Token'),
-                ),
+                if (tokenError) ...<Widget>[
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _editToken,
+                    child: const Text('Token'),
+                  ),
+                ],
               ],
             ),
           ],

@@ -228,6 +228,11 @@ class _SetupScreenState extends State<SetupScreen> {
       await widget.onUseSetupHost();
       if (!mounted) return;
       setState(() {
+        // Anzeige leeren: die Zugangsdaten existieren auf dem Gerät nicht mehr
+        _ssidController.clear();
+        _passController.clear();
+        _networks = const <WifiNetwork>[];
+        _info = null;
         _setupHint =
             'Netzwerk entfernt. Das Gerät ist jetzt im Setup-Modus: WLAN '
             '"NoStandby-Setup" (Passwort: nostandby), Adresse '

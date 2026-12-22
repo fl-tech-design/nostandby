@@ -1,7 +1,7 @@
 name: nostandby_app
 description: "NoStandby – Steuerung und Einrichtung der Standby-Steckdosenleiste"
 publish_to: 'none'
-version: 0.3.2+6
+version: 0.3.3+7
 
 environment:
   sdk: ^3.13.7

@@ -1,0 +1,97 @@
+# NoStandby – Prüfung bei jedem Push (Ticket #5)
+#
+# Baut die Firmware (Produktiv-Firmware + alle Bring-up-Sketches) und prüft die
+# App (flutter analyze + unit-Tests). Es wird NICHTS veröffentlicht, geflasht
+# oder installiert – nur übersetzen und testen.
+#
+# Läuft bei jedem Push auf einen Branch, bei Pull Requests und per Hand
+# (Actions-Tab → "Run workflow"). Tag-Pushes (v…) lösen bewusst nur
+# release.yml aus, damit ein Release nicht zweimal baut.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# Reine Prüfung: der Workflow darf nichts im Repo verändern.
+permissions:
+  contents: read
+
+# Bei schnell aufeinanderfolgenden Pushes nur den jüngsten Lauf fertigstellen.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Gleiche Versionen wie lokal (PlatformIO Core 6.2.0, Flutter 3.47.9 stable),
+  # damit CI und Arbeitsplatz identisch übersetzen.
+  PLATFORMIO_VERSION: '6.2.0'
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  firmware:
+    name: Firmware ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Ein kaputtes Bring-up-Sketch soll die anderen Envs nicht verhindern.
+      fail-fast: false
+      matrix:
+        env: [d1_mini, muxscan, adctest, relaytest, buttontest, sensormap]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PlatformIO-Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+          restore-keys: |
+            pio-${{ runner.os }}-
+
+      - name: PlatformIO ${{ env.PLATFORMIO_VERSION }} installieren
+        run: |
+          # venv statt System-pip: umgeht das "externally-managed-environment"
+          # der Ubuntu-Runner und hält die PlatformIO-Version fest.
+          python3 -m venv "$RUNNER_TEMP/pio"
+          "$RUNNER_TEMP/pio/bin/pip" install --quiet "platformio==$PLATFORMIO_VERSION"
+          echo "PLATFORMIO=$RUNNER_TEMP/pio/bin/pio" >> "$GITHUB_ENV"
+
+      - name: Bauen (${{ matrix.env }})
+        working-directory: firmware
+        run: '"$PLATFORMIO" run -e "${{ matrix.env }}"'
+
+  app:
+    name: App (analyze + test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Abhängigkeiten holen
+        working-directory: app
+        run: flutter pub get
+
+      - name: Statische Prüfung
+        working-directory: app
+        run: flutter analyze
+
+      - name: Unit-Tests
+        working-directory: app
+        run: flutter test

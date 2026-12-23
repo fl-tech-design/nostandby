@@ -10,7 +10,7 @@
 | Komponente | Version | Ort |
 |---|---|---|
 | **Firmware** (Steckdose) | **0.1.5** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
-| **App** (Handy) | **0.4.1** | `app/pubspec.yaml` (`0.4.1+10`), sichtbar in Einstellungen → Versionen |
+| **App** (Handy) | **0.4.2** | `app/pubspec.yaml` (`0.4.2+11`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
 Nummer für App und Firmware.
@@ -70,7 +70,7 @@ zurück auf ON. **Seit Firmware 0.1.5 sind beide Schwellen je Steckdose
 einstellbar** (`standbyMa[3]` / `onMa[3]` in `/config.json`; alte Dateien mit
 einer einzelnen Zahl werden beim Laden auf alle drei Dosen übernommen).
 
-## App (`app/`, Flutter, v0.4.1)
+## App (`app/`, Flutter, v0.4.2)
 
 `main.dart` (Navigation, Startseite = Geräteliste, Discovery + Adress-Heilung) ·
 `device.dart` (Modell `NoStandbyDevice`: id, Name, Host, Token) ·
@@ -82,7 +82,8 @@ Einzelwerte `nostandby_host`/`nostandby_token`) · `device_finder.dart`
 (UDP-Broadcast) · `wifi_qr.dart` (Parser für Router-QR `WIFI:S:…;T:…;P:…;;`) ·
 `devices_screen.dart` (Startseite: Kartenliste, ＋ = Suche/QR/manuell) ·
 `device_detail_screen.dart` (Steuerung + Geräte-Menü) ·
-`dashboard_screen.dart` (Polling 2 s, Schalter, Gerät suchen / Adresse / Token) ·
+`dashboard_screen.dart` (Polling 2 s, Schalter, **Hysterese je Steckdose**
+(Zeile antippen → Dialog), Gerät suchen / Adresse / Token) ·
 `setup_screen.dart` (WLAN-Scan, **QR-Code scannen** (nur Android), Passwort mit
 Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
 `mobile_scanner`, Modus WLAN **oder** Steckdose) · `device_qr_screen.dart`
@@ -135,8 +136,8 @@ iOS-Build wurde daher noch nie ausgeführt.
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.5 / App 0.4.1) + Anzeige | ✅ |
-| **Hysterese je Steckdose** | ✅ Firmware 0.1.5: `standbyMa[3]`/`onMa[3]` in `/config.json`, Migration alter Einzelwerte auf alle drei Dosen; `/api/status` liefert beide Werte je Steckdose (global zusätzlich = Steckdose 1, für App ≤ 0.4.1); `POST /api/config` akzeptiert Zahl (alle), Array (je Dose) oder `{"socket":2,…}` (eine Dose). Alle sechs Envs bauen fehlerfrei. App-Anzeige folgt mit 0.4.2 (#11) |
+| Versionen getrennt (Firmware 0.1.5 / App 0.4.2) + Anzeige | ✅ |
+| **Hysterese je Steckdose** | ✅ Firmware 0.1.5: `standbyMa[3]`/`onMa[3]` in `/config.json`, Migration alter Einzelwerte auf alle drei Dosen; `/api/status` liefert beide Werte je Steckdose (global zusätzlich = Steckdose 1, für App ≤ 0.4.1); `POST /api/config` akzeptiert Zahl (alle), Array (je Dose) oder `{"socket":2,…}` (eine Dose). Alle sechs Envs bauen fehlerfrei. **App 0.4.2:** `SocketStatus` liest `standby_ma`/`on_ma` je Steckdose (Fallback auf global für FW ≤ 0.1.4), `api_client.setSocketConfig()` setzt eine Dose; in der Steckdosen-Karte ersetzt die Zeile „Standby < … · Betrieb > …" (antippen → Dialog) die bisherige technische Zeile; **Sperre:** Einzelwerte werden nur bei Firmware ≥ 0.1.5 geschrieben (`supportsSocketThresholds`), sonst erscheint ein Hinweis – ältere Firmware ignoriert `socket` und würde alle drei Dosen ändern; `flutter analyze` sauber, 43 Tests grün (#11) |
 | **CI bei Push** (Firmware + App) | ✅ seit 23.12.2026 aktiv: erster Lauf grün (7/7 Jobs in 3 min, [Run 51197201741](https://github.com/fl-tech-design/nostandby/actions/runs/51197201741)) |
 | **Release mit firmware.bin + APK** | ✅ seit 23.12.2026: erster Release `fw0.1.4-app0.4.1` mit `nostandby-firmware-0.1.4.bin` + `nostandby-app-0.4.1-build10.apk` ([Release](https://github.com/fl-tech-design/nostandby/releases/tag/fw0.1.4-app0.4.1)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
@@ -268,7 +269,7 @@ siehe Punkt 1: 5-V-Einbruch, kein Verdrahtungsfehler; Kondensator fehlt)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**,
 **Hysterese (Standby-/Betriebsschwelle) je Steckdose + technische Werte
 (Rohwert/Nullpunkt/Kalibrierung) aus der Steckdosen-Ansicht entfernen (#11)** –
-Firmware-Teil erledigt (0.1.5), App-Teil offen.
+beide Teile erledigt (Firmware 0.1.5, App 0.4.2).
 
 Geschlossen: **README-Screenshots + Topics (#8, 23.12.2026)** –
 `docs/screenshots/` mit vier App-Aufnahmen (IP-Adresse und API-Token

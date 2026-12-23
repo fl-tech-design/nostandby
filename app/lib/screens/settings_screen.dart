@@ -152,12 +152,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('Standby-Erkennung',
+                const Text('Standby-Erkennung (alle Steckdosen)',
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
                   'Unter dem Standby-Wert gilt das Gerät als im Standby, '
-                  'über dem Betriebswert als eingeschaltet (Hysterese).',
+                  'über dem Betriebswert als eingeschaltet (Hysterese). '
+                  'Diese beiden Werte gelten für ALLE drei Steckdosen – '
+                  'eigene Werte je Steckdose: Reiter „Steckdosen", Zeile '
+                  '„Standby … / Betrieb …" antippen.',
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),

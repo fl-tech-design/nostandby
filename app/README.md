@@ -51,7 +51,7 @@ Start automatisch übernommen.
 |---|---|
 | **Steckdosen** | Geräteliste (Name, Adresse, aktives Gerät); Antippen öffnet Live-Status der drei Steckdosen (mA, W, Zustand, Restzeit) mit Schaltern, Geräte-Menü und QR-Teilen |
 | **WLAN** | Setup-Anleitung, Netzsuche, **QR-Code vom Router scannen** (nur Android), SSID/Passwort, Speichern & Neustart, Netzwerk entfernen |
-| **Einstellungen** | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte, API-Token + QR-Code zeigen |
+| **Einstellungen** | Standby-/Betriebsschwelle **für alle Steckdosen**, Abschaltzeit, Kalibrierung mit Referenzlast, aktuelle Messwerte, API-Token + QR-Code zeigen · Schwellen **je Steckdose** im Reiter „Steckdosen" (Zeile „Standby … / Betrieb …" antippen, App 0.4.2) |
 
 ## APK aufs Handy bringen
 
@@ -194,7 +194,7 @@ selbst, es kommt **keine Token-Abfrage** mehr.
 |---|---|
 | Steckdosen | Ein/Aus-Schalter, mA, W, Zustand, Grund, Restzeit bis Abschaltung, Warnung bei Messbereichsende |
 | WLAN | Netze suchen, QR-Code vom Router scannen (nur Android), SSID/Passwort speichern (Neustart), Netzwerk entfernen (SSID/Passwort löschen, Gerät zurück in den Setup-Modus) |
-| Einstellungen | Standby-/Betriebsschwelle, Abschaltzeit, Kalibrierung, aktuelle Messwerte |
+| Einstellungen | Standby-/Betriebsschwelle (alle Steckdosen), Abschaltzeit, Kalibrierung, aktuelle Messwerte · je Steckdose im Reiter Steckdosen (App 0.4.2) |
 
 ## Wichtig beim Testen
 
@@ -257,7 +257,7 @@ Fehlerbilder, die das verursacht:
 | `lib/screens/device_qr_screen.dart` | QR-Code zeigen (`qr_flutter`) |
 | `lib/screens/dashboard_screen.dart` | Steckdosen mit Polling (2 s) |
 | `lib/screens/setup_screen.dart` | WLAN-Einrichtung |
-| `lib/screens/settings_screen.dart` | Schwellen, Timer, Kalibrierung, Token/QR |
+| `lib/screens/settings_screen.dart` | Schwellen (alle Steckdosen), Timer, Kalibrierung, Token/QR |
 | `test/models_test.dart` | Unit-Tests der JSON-Auswertung |
 | `test/device_test.dart` | Unit-Tests des Gerätemodells |
 | `test/device_store_test.dart` | Unit-Tests: Migration, Speichern, Duplikate |

@@ -50,6 +50,27 @@ void main() {
       expect(socket.saturated, isTrue);
       expect(socket.stateLabel, 'Gerät läuft');
     });
+    test('liest die Schwellen je Steckdose (ab Firmware 0.1.5)', () {
+      final socket = SocketStatus.fromJson(<String, dynamic>{
+        'id': 2,
+        'standby_ma': 40,
+        'on_ma': 75,
+      });
+
+      expect(socket.standbyMilliAmps, 40);
+      expect(socket.onMilliAmps, 75);
+    });
+
+    test('nutzt die globalen Schwellen als Fallback (Firmware < 0.1.5)', () {
+      final socket = SocketStatus.fromJson(
+        <String, dynamic>{'id': 3},
+        standbyFallback: 55,
+        onFallback: 80,
+      );
+
+      expect(socket.standbyMilliAmps, 55);
+      expect(socket.onMilliAmps, 80);
+    });
   });
 
   group('DeviceStatus', () {
@@ -81,6 +102,23 @@ void main() {
       final status = DeviceStatus.fromJson(<String, dynamic>{'mode': 'setup'});
       expect(status.isSetupMode, isTrue);
       expect(status.sockets, isEmpty);
+    });
+
+    test('gibt globale Schwellen an Steckdosen ohne eigene Werte weiter', () {
+      final status = DeviceStatus.fromJson(<String, dynamic>{
+        'fw': '0.1.4',
+        'standby_ma': 55,
+        'on_ma': 80,
+        'sockets': <dynamic>[
+          <String, dynamic>{'id': 1},
+          <String, dynamic>{'id': 2, 'standby_ma': 100, 'on_ma': 300},
+        ],
+      });
+
+      expect(status.sockets[0].standbyMilliAmps, 55);
+      expect(status.sockets[0].onMilliAmps, 80);
+      expect(status.sockets[1].standbyMilliAmps, 100);
+      expect(status.sockets[1].onMilliAmps, 300);
     });
   });
 }

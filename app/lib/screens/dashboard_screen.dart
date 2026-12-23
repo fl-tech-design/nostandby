@@ -189,6 +189,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// Ändert Standby- und Betriebsschwelle dieser einen Steckdose (Hysterese).
+  /// Firmware 0.1.5+ speichert die Werte je Steckdose.
+  Future<void> _editThresholds(SocketStatus socket) async {
+    if (!supportsSocketThresholds(_status?.firmware ?? '')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Dafür braucht die Steckdose Firmware 0.1.5 oder neuer. Die '
+            'aktuelle Firmware würde beim Speichern ALLE drei Steckdosen ändern.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final standbyController =
+        TextEditingController(text: socket.standbyMilliAmps.toString());
+    final onController = TextEditingController(text: socket.onMilliAmps.toString());
+
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text('Steckdose ${socket.id}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: standbyController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Standby-Schwelle (mA)',
+                helperText: 'darunter gilt das Gerät als im Standby',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: onController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Betriebs-Schwelle (mA)',
+                helperText: 'darüber läuft es wieder an',
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    );
+
+    if (save != true || !mounted) return;
+
+    final standby = int.tryParse(standbyController.text.trim());
+    final on = int.tryParse(onController.text.trim());
+
+    if (standby == null || on == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bitte ganze Zahlen in mA eingeben')),
+      );
+      return;
+    }
+    if (on <= standby) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Die Betriebs-Schwelle muss über der Standby-Schwelle liegen'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      await widget.client.setSocketConfig(socket.id, standbyMa: standby, onMa: on);
+      await _refresh();
+    } on Exception catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Speichern fehlgeschlagen: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_setupMode) return _buildSetupModeCard();
@@ -325,8 +417,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         subtitle: Text(
           'IP ${status.ip}'
           '${status.rssi != 0 ? ' · ${status.rssi} dBm' : ''}'
-          '\nStandby < ${status.standbyMilliAmps} mA · Betrieb > ${status.onMilliAmps} mA'
-          ' · Timer ${status.timeoutSeconds} s',
+          '\nAbschaltung nach ${status.timeoutSeconds} s Standby',
         ),
         isThreeLine: true,
         trailing: Text(
@@ -391,10 +482,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
             const SizedBox(height: 4),
-            Text(
-              'Rohwert ${socket.raw} · Nullpunkt ${socket.offset} · '
-              'Kalibrierung ${socket.countsPerAmp.toStringAsFixed(1)}',
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            InkWell(
+              onTap: _busy ? null : () => _editThresholds(socket),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.tune, size: 16, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Standby < ${socket.standbyMilliAmps} mA · '
+                        'Betrieb > ${socket.onMilliAmps} mA',
+                        style:
+                            TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                    Icon(Icons.edit, size: 16, color: scheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

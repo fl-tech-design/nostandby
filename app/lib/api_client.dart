@@ -18,6 +18,25 @@ class TokenException extends ApiException {
   TokenException() : super('Token fehlt oder ist falsch');
 }
 
+/// Firmware 0.1.5+ speichert Standby-/Betriebsschwelle je Steckdose.
+/// Ältere Firmware ignoriert `socket` in `/api/config` und würde beim
+/// Speichern **alle drei** Steckdosen ändern – deshalb vorher prüfen.
+bool supportsSocketThresholds(String firmware) {
+  final List<String> parts = firmware.split('.');
+  if (parts.length < 3) return false;
+
+  final List<int?> numbers = parts.map(int.tryParse).toList();
+  if (numbers.any((int? n) => n == null)) return false;
+
+  final int major = numbers[0]!;
+  final int minor = numbers[1]!;
+  final int patch = numbers[2]!;
+
+  if (major != 0) return true;
+  if (minor != 1) return minor > 1;
+  return patch >= 5;
+}
+
 /// HTTP-Client für die NoStandby-Firmware (/api/*).
 class ApiClient {
   ApiClient(this.baseUrl, {this.token = ''});
@@ -87,6 +106,16 @@ class ApiClient {
     if (standbyMa != null) body['standby_ma'] = standbyMa;
     if (onMa != null) body['on_ma'] = onMa;
     if (timeoutSeconds != null) body['timeout_s'] = timeoutSeconds;
+    return _post('/api/config', body);
+  }
+
+  /// Setzt Standby-/Betriebsschwelle einer einzelnen Steckdose
+  /// (Firmware >= 0.1.5). Ohne [id] würden alle Steckdosen geändert –
+  /// deshalb ist die ID hier Pflicht.
+  Future<void> setSocketConfig(int id, {int? standbyMa, int? onMa}) {
+    final body = <String, dynamic>{'socket': id};
+    if (standbyMa != null) body['standby_ma'] = standbyMa;
+    if (onMa != null) body['on_ma'] = onMa;
     return _post('/api/config', body);
   }
 

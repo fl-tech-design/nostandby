@@ -85,6 +85,20 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 (48/72/96/144/192 px, ImageMagick). Bildnachweis in `README.md` →
 „Bildnachweis" und `app/assets/icon/README.md`.
 
+**Plattformordner:** `android/` (Produktiv), `linux/` (Desktop-Test) und `ios/`
+seit 23.12.2026 **vorbereitet** (Ticket #7, per
+`flutter create --platforms=ios` erzeugt). **Gebaut/getestet wird iOS nur auf
+macOS** (Xcode + Swift Package Manager) – unter Linux entstehen nur die Dateien.
+Bundle-ID `de.fltech.nostandby` (Tests `de.fltech.nostandby.RunnerTests`),
+Anzeigename „NoStandby", Deployment-Target iOS 15.0. `ios/Runner/Info.plist`:
+`NSLocalNetworkUsageDescription` (iOS-14-Abfrage fürs Heimnetz),
+`NSBonjourServices` (`_nostandby._tcp`, `_http._tcp`),
+`NSAppTransportSecurity → NSAllowsLocalNetworking` (HTTP statt HTTPS, Pendant zu
+`usesCleartextTraffic`), `NSCameraUsageDescription` (QR-Scanner). `app/.metadata`
+kennt die Plattform `ios`, `analysis_options.yaml` schließt `ios/**` aus (wie
+`android/**`, `linux/**`). Kein Versions-Bump – nur Plattformdateien, kein
+Dart-Code geändert.
+
 ## Aktueller Stand
 
 | Funktion | Status |
@@ -138,6 +152,20 @@ manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher
 4. Reichweite: ADC sättigt bei ~5,4 A (20-A-Typ, kein Spannungsteiler).
 5. Messbereich/Auflösung: 31 mA/Count; mit Mittelung ~3 mA. Für feine
    Standby-Erkennung wäre ADS1115 (16 Bit) nötig – liegt auf Eis.
+6. **iOS nur vorbereitet, nicht gebaut (Ticket #7, offen)** – `ios/` existiert,
+   ein Build braucht macOS oder einen macOS-CI-Job (beides noch nicht
+   vorhanden). Offene Punkte daraus:
+   a. **UDP-Broadcast** der Discovery (`lib/discovery.dart` → 255.255.255.255:4210)
+      erlaubt iOS nur mit dem Apple-Entitlement
+      `com.apple.developer.networking.multicast` (Antrag, Wartezeit Wochen).
+      Ohne Entitlement findet iOS die Steckdose nur per manueller Adresse oder
+      QR-Code.
+   b. **App-Icon:** `ios/Runner/Assets.xcassets/AppIcon.appiconset` enthält noch
+      das Flutter-Standardicon, nicht `app/assets/icon/app_icon.png`.
+   c. **QR-Scanner-Knöpfe** sind per `Platform.isAndroid` ausgeblendet
+      (`setup_screen.dart`, `devices_screen.dart`) – auf iOS also nicht sichtbar,
+      obwohl `mobile_scanner` iOS unterstützt (App-Code-Änderung nötig).
+   d. **iOS-Job in CI/Release** fehlt (`ci.yml`, `release.yml` nur Ubuntu/Android).
 
 ## Build & Flashen
 
@@ -202,7 +230,8 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-iOS (#7), README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
+iOS (#7 – `ios/` vorbereitet 23.12.2026, Build/Test und die Punkte 6a–6d offen),
+README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 
 Geschlossen: **GitHub Actions (#5) und Release (#6)** – `ci.yml` (Matrix über

@@ -72,6 +72,8 @@ einer einzelnen Zahl werden beim Laden auf alle drei Dosen übernommen).
 
 ## App (`app/`, Flutter, v0.4.2)
 
+Alle Screens liegen unter `app/lib/screens/`, Widgets unter `app/lib/widgets/`.
+
 `main.dart` (Navigation, Startseite = Geräteliste, Discovery + Adress-Heilung) ·
 `device.dart` (Modell `NoStandbyDevice`: id, Name, Host, Token) ·
 `device_store.dart` (JSON-Liste in shared_preferences, Migration der alten
@@ -88,7 +90,8 @@ Einzelwerte `nostandby_host`/`nostandby_token`) · `device_finder.dart`
 Auge-Symbol, speichern → Discovery) · `qr_scan_screen.dart` (Kamera-Scanner,
 `mobile_scanner`, Modus WLAN **oder** Steckdose) · `device_qr_screen.dart`
 (QR-Anzeige mit `qr_flutter`, Klartext-Warnung) · `settings_screen.dart`
-(Schwellen, Timer, Kalibrierung, **API-Token anzeigen + QR zeigen**).
+(Schwellen für alle Steckdosen, Timer, Kalibrierung, **API-Token anzeigen +
+QR zeigen**).
 
 **App-Icon:** Quelle `app/assets/icon/app_icon.png` (mit **Qwen-Image** erstellt,
 manuell überarbeitet) → daraus `android/app/src/main/res/mipmap-*/ic_launcher.png`
@@ -259,17 +262,23 @@ cd app && flutter analyze && flutter test && flutter build apk --release
   oder App → Einstellungen. Geräte-IP per UDP-Discovery (Port 4210) oder
   `nostandby.local`; im Heimnetz aktuell 192.168.1.225 (DHCP).
 
-## Backlog (GitHub Issues #1–#10)
+## Backlog (GitHub Issues #1–#11)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 iOS (#7 – `ios/` + Bauanleitung in `app/README.md`, iOS-Build noch nie
 ausgeführt; Rest siehe Punkt 6),
 **Nullpunkt-Drift / scheinbarer Strom (#9 – Ursache gefunden 23.12.2026,
 siehe Punkt 1: 5-V-Einbruch, kein Verdrahtungsfehler; Kondensator fehlt)**,
-**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**,
-**Hysterese (Standby-/Betriebsschwelle) je Steckdose + technische Werte
-(Rohwert/Nullpunkt/Kalibrierung) aus der Steckdosen-Ansicht entfernen (#11)** –
-beide Teile erledigt (Firmware 0.1.5, App 0.4.2).
+**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
+
+Geschlossen: **Hysterese je Steckdose + technische Werte aus der
+Steckdosen-Ansicht (#11, geschlossen 23.12.2026)** – Firmware 0.1.5
+(`standbyMa[3]`/`onMa[3]` mit Migration alter Einzelwerte, `/api/status` und
+`/api/config` abwärtskompatibel) und App 0.4.2 (`SocketStatus` mit Schwellen je
+Steckdose, `setSocketConfig`, Versions-Sperre `supportsSocketThresholds`; Zeile
+„Standby … · Betrieb …" in der Steckdosen-Karte statt Rohwert/Nullpunkt/
+Kalibrierung, die bleiben in den Einstellungen). `flutter analyze` sauber,
+43 Tests, alle sechs Firmware-Envs bauen.
 
 Geschlossen: **README-Screenshots + Topics (#8, 23.12.2026)** –
 `docs/screenshots/` mit vier App-Aufnahmen (IP-Adresse und API-Token

@@ -140,19 +140,19 @@ iOS-Build wurde daher noch nie ausgeführt.
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
 | Versionen getrennt (Firmware 0.1.5 / App 0.4.2) + Anzeige | ✅ |
-| **Hysterese je Steckdose** | ✅ Firmware 0.1.5: `standbyMa[3]`/`onMa[3]` in `/config.json`, Migration alter Einzelwerte auf alle drei Dosen; `/api/status` liefert beide Werte je Steckdose (global zusätzlich = Steckdose 1, für App ≤ 0.4.1); `POST /api/config` akzeptiert Zahl (alle), Array (je Dose) oder `{"socket":2,…}` (eine Dose). Alle sechs Envs bauen fehlerfrei. **App 0.4.2:** `SocketStatus` liest `standby_ma`/`on_ma` je Steckdose (Fallback auf global für FW ≤ 0.1.4), `api_client.setSocketConfig()` setzt eine Dose; in der Steckdosen-Karte ersetzt die Zeile „Standby < … · Betrieb > …" (antippen → Dialog) die bisherige technische Zeile; **Sperre:** Einzelwerte werden nur bei Firmware ≥ 0.1.5 geschrieben (`supportsSocketThresholds`), sonst erscheint ein Hinweis – ältere Firmware ignoriert `socket` und würde alle drei Dosen ändern; `flutter analyze` sauber, 43 Tests grün (#11) |
+| **Hysterese je Steckdose** | ✅ Firmware 0.1.5: `standbyMa[3]`/`onMa[3]` in `/config.json`, Migration alter Einzelwerte auf alle drei Dosen; `/api/status` liefert beide Werte je Steckdose (global zusätzlich = Steckdose 1, für App ≤ 0.4.1); `POST /api/config` akzeptiert Zahl (alle), Array (je Dose) oder `{"socket":2,…}` (eine Dose). Alle sechs Envs bauen fehlerfrei. **App 0.4.2:** `SocketStatus` liest `standby_ma`/`on_ma` je Steckdose (Fallback auf global für FW ≤ 0.1.4), `api_client.setSocketConfig()` setzt eine Dose; in der Steckdosen-Karte ersetzt die Zeile „Standby < … · Betrieb > …" (antippen → Dialog) die bisherige technische Zeile; **Sperre:** Einzelwerte werden nur bei Firmware ≥ 0.1.5 geschrieben (`supportsSocketThresholds`), sonst erscheint ein Hinweis – ältere Firmware ignoriert `socket` und würde alle drei Dosen ändern; `flutter analyze` sauber, 43 Tests grün (#11) · **Ausgeliefert 23.12.2026:** Firmware 0.1.5 per `pio run -t upload` geflasht (`/dev/ttyUSB0`, Hash verifiziert, `/api/info` → `fw 0.1.5`), Migration am Gerät bestätigt (55/80 mA auf allen drei Dosen), Einzelwert-Test `{"socket":1,"standby_ma":100,"on_ma":200}` → **nur** Dose 1 geändert, danach zurückgesetzt; APK 0.4.2 (versionCode 11) per `adb install -r` aufs Handy (moto g35 5G) |
 | **CI bei Push** (Firmware + App) | ✅ seit 23.12.2026 aktiv: erster Lauf grün (7/7 Jobs in 3 min, [Run 51197201741](https://github.com/fl-tech-design/nostandby/actions/runs/51197201741)) |
 | **Release mit firmware.bin + APK** | ✅ seit 23.12.2026: erster Release `fw0.1.4-app0.4.1` mit `nostandby-firmware-0.1.4.bin` + `nostandby-app-0.4.1-build10.apk` ([Release](https://github.com/fl-tech-design/nostandby/releases/tag/fw0.1.4-app0.4.1)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
-| **Strommessung** | ⚠️ Verdrahtung in Ordnung, aber **Nullpunkt-Drift**: beim Schalten bricht die 5-V-Versorgung ein, alle drei Nullpunkte wandern gemeinsam (~4 Counts ≈ 128 mA scheinbarer Strom) → die Anzeige besteht überwiegend aus dem Offset-Fehler statt aus Laststrom (Befund 23.12.2026, Issue #9) · **Kondensator an der 5-V-Versorgung fehlt** (wird nachgerüstet) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensortyp nicht weiter verfolgt) |
+| **Strommessung** | ⚠️ Verdrahtung in Ordnung, aber **Nullpunkt-Drift**: beim Schalten bricht die 5-V-Versorgung ein, alle drei Nullpunkte wandern gemeinsam (~4 Counts ≈ 128 mA scheinbarer Strom) → die Anzeige besteht überwiegend aus dem Offset-Fehler statt aus Laststrom (Befund 23.12.2026, **Issue #9 geschlossen**) · **Kondensator an der 5-V-Versorgung fehlt** (wird nachgerüstet) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensortyp nicht weiter verfolgt) |
 | Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
 | Taster 1–3 → Steckdose 1–3 | ✅ 1:1 festgelegt (Issue #2) · 5-s-Halten-Logik noch nicht mit Last erprobt |
 
 ## Bekannte Probleme / offene Punkte
 
-1. **Nullpunkt-Drift / scheinbarer Strom (Issue #9, Befund 23.12.2026)** –
-   *das größte offene Problem, aber **kein** Verdrahtungsfehler*:
+1. **Nullpunkt-Drift / scheinbarer Strom (Issue #9, Befund 23.12.2026,
+   geschlossen 23.12.2026)** – *kein Verdrahtungsfehler*:
    Die drei ACS712 sitzen korrekt in ihren eigenen Zweigen (je ein Sensor im
    stromführenden Leiter nach dem Relais, drei getrennte Abgänge von der
    Zuleitung) – am 23.12.2026 über `/api/status` (mit Token) geprüft.
@@ -267,9 +267,15 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 iOS (#7 – `ios/` + Bauanleitung in `app/README.md`, iOS-Build noch nie
 ausgeführt; Rest siehe Punkt 6),
-**Nullpunkt-Drift / scheinbarer Strom (#9 – Ursache gefunden 23.12.2026,
-siehe Punkt 1: 5-V-Einbruch, kein Verdrahtungsfehler; Kondensator fehlt)**,
-**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
+**Standby-Strom je Steckdose per Tastendruck anlernen (#10 – seit Firmware 0.1.5
+sind die Schwellen je Steckdose einstellbar; das Anlernen per Taste fehlt noch)**.
+
+Geschlossen: **Nullpunkt-Drift / scheinbarer Strom (#9, geschlossen
+23.12.2026)** – kein Verdrahtungsfehler; 5-V-Einbruch beim Schalten (kein
+Kondensator, ACS712 ratiometrisch) plus Nullpunkt-Nachführung nur bei Relais
+AUS. Am Gerät verifiziert (Firmware 0.1.5 / App 0.4.2): `{"socket":1,…}`
+änderte nur Steckdose 1, die anderen blieben unberührt. Offen bleibt nur die
+Hardware: **Kondensator an der 5-V-Versorgung nachrüsten**.
 
 Geschlossen: **Hysterese je Steckdose + technische Werte aus der
 Steckdosen-Ansicht (#11, geschlossen 23.12.2026)** – Firmware 0.1.5

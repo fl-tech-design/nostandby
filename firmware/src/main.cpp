@@ -108,9 +108,11 @@ void setup() {
   standby::begin();
   calibrateOffsets();
 
-  Serial.printf("[cfg] Standby < %u mA, Betrieb > %u mA, Timer %lu s\n",
-                settings::cfg.standbyMa, settings::cfg.onMa,
-                static_cast<unsigned long>(settings::cfg.timeoutS));
+  Serial.printf("[cfg] Timer %lu s\n", static_cast<unsigned long>(settings::cfg.timeoutS));
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    Serial.printf("[cfg] Steckdose %u: Standby < %u mA, Betrieb > %u mA\n", i + 1,
+                  settings::cfg.standbyMa[i], settings::cfg.onMa[i]);
+  }
 
   wificonfig::begin();
   api::begin();

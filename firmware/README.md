@@ -168,8 +168,8 @@ Gespeichert in LittleFS unter `/config.json`:
 | Feld | Bedeutung | Standard |
 |---|---|---|
 | `ssid` / `pass` | WLAN-Zugangsdaten | leer → Setup-Modus |
-| `standby_ma` | darunter gilt als Standby | 25 |
-| `on_ma` | darüber gilt als Betrieb | 60 |
+| `standby_ma[3]` | darunter gilt als Standby (**je Steckdose**) | 25 |
+| `on_ma[3]` | darüber gilt als Betrieb (Hysterese, **je Steckdose**) | 60 |
 | `timeout_s` | Standby-Zeit bis Abschaltung | 120 |
 | `adc_offset[]` | Nullpunkt je Sensor | 852 |
 | `counts_per_amp[]` | Kalibrierung je Sensor | 31,97 |
@@ -207,7 +207,9 @@ Fehlt das Token: `401 {"ok":false,"error":"Token fehlt oder falsch"}`.
 | GET | `/api/info` | – | Firmware, Modus, IP |
 | GET | `/api/status` | – | Alle Steckdosen + Einstellungen |
 | POST | `/api/socket/1..3` | `{"on":true}` | Steckdose schalten |
-| POST | `/api/config` | `{"standby_ma":25,"on_ma":60,"timeout_s":120}` | Schwellen/Timer |
+| POST | `/api/config` | `{"standby_ma":25,"on_ma":60,"timeout_s":120}` | Schwellen/Timer für **alle** Steckdosen |
+| POST | `/api/config` | `{"socket":2,"standby_ma":40,"on_ma":70}` | Schwellen für **eine** Steckdose |
+| POST | `/api/config` | `{"standby_ma":[25,40,60],"on_ma":[60,70,90]}` | Schwellen je Steckdose (Array) |
 | POST | `/api/calibrate` | `{"socket":1,"watts":60}` | Kalibrierung |
 | GET | `/api/scan` | – | WLAN-Suche |
 | POST | `/api/wifi` | `{"ssid":"…","pass":"…"}` | WLAN speichern + Neustart |

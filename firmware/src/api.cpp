@@ -99,8 +99,10 @@ void handleStatus() {
   doc["ip"] = wificonfig::ip();
   doc["rssi"] = wificonfig::rssi();
   doc["uptime_s"] = millis() / 1000UL;
-  doc["standby_ma"] = settings::cfg.standbyMa;
-  doc["on_ma"] = settings::cfg.onMa;
+  // Kompatibilitaet (App <= 0.4.1): globale Schwellen = Steckdose 1.
+  // Die Werte je Steckdose stehen zusaetzlich in jedem Socket-Objekt.
+  doc["standby_ma"] = settings::cfg.standbyMa[0];
+  doc["on_ma"] = settings::cfg.onMa[0];
   doc["timeout_s"] = settings::cfg.timeoutS;
   doc["pairing"] = pairingActive();
 
@@ -114,6 +116,8 @@ void handleStatus() {
     entry["state"] = info.stateName;
     entry["reason"] = info.reason;
     entry["left_s"] = info.secondsLeft;
+    entry["standby_ma"] = settings::cfg.standbyMa[i];
+    entry["on_ma"] = settings::cfg.onMa[i];
     // Bei ausgeschaltetem Relais kann kein Strom fliessen -> 0 anzeigen.
     // (Der Messwert waere sonst nur Nullpunkt-Drift/Geisterstrom.)
     entry["ma"] = relayOn ? round1(powermeter::amps(i) * 1000.0f) : 0.0;
@@ -157,6 +161,18 @@ void handleSocket(uint8_t idx) {
   sendJson(out);
 }
 
+// Liest einen Schwellenwert: einzelne Zahl (gilt fuer alle bzw. fuer die
+// gewaehlte Steckdose) oder Array je Steckdose. Fehlt der Wert, bleibt der
+// bisherige erhalten.
+uint16_t thresholdFrom(JsonVariant value, uint8_t idx, uint16_t current) {
+  if (value.isNull()) return current;
+  if (value.is<JsonArray>()) {
+    JsonArray list = value.as<JsonArray>();
+    return (idx < list.size()) ? (list[idx] | current) : current;
+  }
+  return value.as<uint16_t>();
+}
+
 void handleConfig() {
   JsonDocument doc;
   if (deserializeJson(doc, server.arg("plain"))) {
@@ -164,13 +180,28 @@ void handleConfig() {
     return;
   }
 
-  if (!doc["standby_ma"].isNull()) settings::cfg.standbyMa = doc["standby_ma"].as<uint16_t>();
-  if (!doc["on_ma"].isNull()) settings::cfg.onMa = doc["on_ma"].as<uint16_t>();
-  if (!doc["timeout_s"].isNull()) settings::cfg.timeoutS = doc["timeout_s"].as<uint32_t>();
-
-  if (settings::cfg.onMa <= settings::cfg.standbyMa) {
-    settings::cfg.onMa = settings::cfg.standbyMa + 10;
+  // socket = 1..3 aendert nur diese Steckdose, ohne socket alle drei.
+  const int target = doc["socket"] | 0;
+  if (target < 0 || target > SOCKET_COUNT) {
+    sendError(400, "socket muss 1..3 sein");
+    return;
   }
+
+  const JsonVariant standbyValue = doc["standby_ma"];
+  const JsonVariant onValue = doc["on_ma"];
+
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    if (target != 0 && (target - 1) != i) continue;
+
+    settings::cfg.standbyMa[i] = thresholdFrom(standbyValue, i, settings::cfg.standbyMa[i]);
+    settings::cfg.onMa[i] = thresholdFrom(onValue, i, settings::cfg.onMa[i]);
+
+    if (settings::cfg.onMa[i] <= settings::cfg.standbyMa[i]) {
+      settings::cfg.onMa[i] = settings::cfg.standbyMa[i] + 10;
+    }
+  }
+
+  if (!doc["timeout_s"].isNull()) settings::cfg.timeoutS = doc["timeout_s"].as<uint32_t>();
   if (settings::cfg.timeoutS < 10) settings::cfg.timeoutS = 10;
 
   if (!settings::save()) {
@@ -180,8 +211,12 @@ void handleConfig() {
 
   JsonDocument out;
   out["ok"] = true;
-  out["standby_ma"] = settings::cfg.standbyMa;
-  out["on_ma"] = settings::cfg.onMa;
+  JsonArray standbyOut = out["standby_ma"].to<JsonArray>();
+  JsonArray onOut = out["on_ma"].to<JsonArray>();
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    standbyOut.add(settings::cfg.standbyMa[i]);
+    onOut.add(settings::cfg.onMa[i]);
+  }
   out["timeout_s"] = settings::cfg.timeoutS;
   sendJson(out);
 }

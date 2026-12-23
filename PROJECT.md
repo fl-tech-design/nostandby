@@ -9,7 +9,7 @@
 
 | Komponente | Version | Ort |
 |---|---|---|
-| **Firmware** (Steckdose) | **0.1.4** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
+| **Firmware** (Steckdose) | **0.1.5** | `firmware/src/config.h` → `FW_VERSION`, sichtbar in `/api/info` + `/api/status` |
 | **App** (Handy) | **0.4.1** | `app/pubspec.yaml` (`0.4.1+10`), sichtbar in Einstellungen → Versionen |
 
 Regel: **Jede Änderung an einer Komponente = eigener Versions-Bump**, nie dieselbe
@@ -66,7 +66,9 @@ alles andere braucht `X-Token`. Test-Sketches: `muxscan`, `adctest`, `relaytest`
 
 **Zustände je Steckdose:** OFF → (Taste 5 s) PROBE (10 s Blindfenster) → ON →
 (I < 25 mA) TIMER (120 s) → OFF (Reason `standby_timeout`). Hysterese: > 60 mA
-zurück auf ON.
+zurück auf ON. **Seit Firmware 0.1.5 sind beide Schwellen je Steckdose
+einstellbar** (`standbyMa[3]` / `onMa[3]` in `/config.json`; alte Dateien mit
+einer einzelnen Zahl werden beim Laden auf alle drei Dosen übernommen).
 
 ## App (`app/`, Flutter, v0.4.1)
 
@@ -133,7 +135,8 @@ iOS-Build wurde daher noch nie ausgeführt.
 | Reiter Steckdosen im Setup-Modus | ✅ App 0.3.4: erkennt den Setup-Modus über `/api/info` (ohne Token) und zeigt nur eine ruhige Hinweis-Karte – keine Token-Meldung, kein Token-Button |
 | Browser-Seite im Setup-Modus | ✅ Firmware 0.1.4: holt den Token automatisch per `/api/pair` (kein Prompt). Wichtig, weil Androids Captive-Portal („Im Netzwerk anmelden") diese Seite öffnet, sobald das Handy im Setup-WLAN hängt |
 | Gerätesuche nach „Speichern & Neustart“ | ✅ App 0.3.2: bis zu 4 Versuche im Abstand von 5 s (vorher 1× nach 9 s) |
-| Versionen getrennt (Firmware 0.1.4 / App 0.4.1) + Anzeige | ✅ |
+| Versionen getrennt (Firmware 0.1.5 / App 0.4.1) + Anzeige | ✅ |
+| **Hysterese je Steckdose** | ✅ Firmware 0.1.5: `standbyMa[3]`/`onMa[3]` in `/config.json`, Migration alter Einzelwerte auf alle drei Dosen; `/api/status` liefert beide Werte je Steckdose (global zusätzlich = Steckdose 1, für App ≤ 0.4.1); `POST /api/config` akzeptiert Zahl (alle), Array (je Dose) oder `{"socket":2,…}` (eine Dose). Alle sechs Envs bauen fehlerfrei. App-Anzeige folgt mit 0.4.2 (#11) |
 | **CI bei Push** (Firmware + App) | ✅ seit 23.12.2026 aktiv: erster Lauf grün (7/7 Jobs in 3 min, [Run 51197201741](https://github.com/fl-tech-design/nostandby/actions/runs/51197201741)) |
 | **Release mit firmware.bin + APK** | ✅ seit 23.12.2026: erster Release `fw0.1.4-app0.4.1` mit `nostandby-firmware-0.1.4.bin` + `nostandby-app-0.4.1-build10.apk` ([Release](https://github.com/fl-tech-design/nostandby/releases/tag/fw0.1.4-app0.4.1)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
@@ -264,7 +267,8 @@ ausgeführt; Rest siehe Punkt 6),
 siehe Punkt 1: 5-V-Einbruch, kein Verdrahtungsfehler; Kondensator fehlt)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**,
 **Hysterese (Standby-/Betriebsschwelle) je Steckdose + technische Werte
-(Rohwert/Nullpunkt/Kalibrierung) aus der Steckdosen-Ansicht entfernen (#11)**.
+(Rohwert/Nullpunkt/Kalibrierung) aus der Steckdosen-Ansicht entfernen (#11)** –
+Firmware-Teil erledigt (0.1.5), App-Teil offen.
 
 Geschlossen: **README-Screenshots + Topics (#8, 23.12.2026)** –
 `docs/screenshots/` mit vier App-Aufnahmen (IP-Adresse und API-Token

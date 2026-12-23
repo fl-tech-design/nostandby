@@ -66,7 +66,7 @@ void handleState(uint8_t idx, float milliamps, uint32_t now) {
 
     case State::ON:
       relays::request(idx, true);
-      if (milliamps < settings::cfg.standbyMa) {
+      if (milliamps < settings::cfg.standbyMa[idx]) {
         sockets[idx].state = State::TIMER;
         sockets[idx].standbySince = now;
         sockets[idx].reason = "standby_detected";
@@ -75,9 +75,9 @@ void handleState(uint8_t idx, float milliamps, uint32_t now) {
 
     case State::TIMER:
       relays::request(idx, true);
-      if (milliamps > settings::cfg.onMa) {
+      if (milliamps > settings::cfg.onMa[idx]) {
         enter(idx, State::ON, "running");           // Hysterese: Gerät läuft wieder
-      } else if (milliamps < settings::cfg.standbyMa &&
+      } else if (milliamps < settings::cfg.standbyMa[idx] &&
                  (now - sockets[idx].standbySince) >= timeoutMs()) {
         enter(idx, State::OFF, "standby_timeout");  // Relais wird abgeschaltet
         relays::request(idx, false);

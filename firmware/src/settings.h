@@ -9,8 +9,8 @@ struct Config {
   char ssid[33];                        // WLAN, das der ESP nutzen soll (leer = Setup-Modus)
   char pass[65];
   char apiToken[33];                    // Hex-Token fuer API-Zugriff (leer = noch nicht erzeugt)
-  uint16_t standbyMa;                   // darunter: Standby
-  uint16_t onMa;                        // darüber: Gerät läuft (Hysterese)
+  uint16_t standbyMa[SOCKET_COUNT];     // darunter: Standby (je Steckdose)
+  uint16_t onMa[SOCKET_COUNT];          // darüber: Gerät läuft (Hysterese, je Steckdose)
   uint32_t timeoutS;                    // Standby-Zeit bis Abschaltung
   uint16_t adcOffset[SOCKET_COUNT];     // Nullpunkt je Sensor
   float countsPerAmp[SOCKET_COUNT];     // Kalibrierung je Sensor

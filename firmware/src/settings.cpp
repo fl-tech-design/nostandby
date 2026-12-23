@@ -9,10 +9,10 @@ Config cfg;
 
 void defaults() {
   memset(&cfg, 0, sizeof(cfg));
-  cfg.standbyMa = DEFAULT_STANDBY_MA;
-  cfg.onMa = DEFAULT_ON_MA;
   cfg.timeoutS = DEFAULT_TIMEOUT_S;
   for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    cfg.standbyMa[i] = DEFAULT_STANDBY_MA;
+    cfg.onMa[i] = DEFAULT_ON_MA;
     cfg.adcOffset[i] = DEFAULT_ADC_OFFSET;
     cfg.countsPerAmp[i] = DEFAULT_COUNTS_PER_AMP;
   }
@@ -50,9 +50,24 @@ bool load() {
   strlcpy(cfg.pass, doc["pass"] | "", sizeof(cfg.pass));
   strlcpy(cfg.apiToken, doc["token"] | "", sizeof(cfg.apiToken));
 
-  cfg.standbyMa = doc["standby_ma"] | DEFAULT_STANDBY_MA;
-  cfg.onMa = doc["on_ma"] | DEFAULT_ON_MA;
   cfg.timeoutS = doc["timeout_s"] | DEFAULT_TIMEOUT_S;
+
+  // Schwellen je Steckdose. Neue Dateien speichern ein Array; Dateien bis
+  // Firmware 0.1.4 enthalten eine einzelne Zahl - diese gilt dann fuer alle
+  // drei Steckdosen (Migration ohne Datenverlust).
+  const bool standbyIsList = doc["standby_ma"].is<JsonArray>();
+  const bool onIsList = doc["on_ma"].is<JsonArray>();
+  JsonArray standbyList = standbyIsList ? doc["standby_ma"].as<JsonArray>() : JsonArray();
+  JsonArray onList = onIsList ? doc["on_ma"].as<JsonArray>() : JsonArray();
+  const uint16_t standbySingle =
+      standbyIsList ? DEFAULT_STANDBY_MA : (doc["standby_ma"] | DEFAULT_STANDBY_MA);
+  const uint16_t onSingle = onIsList ? DEFAULT_ON_MA : (doc["on_ma"] | DEFAULT_ON_MA);
+
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    cfg.standbyMa[i] =
+        (i < standbyList.size()) ? (standbyList[i] | DEFAULT_STANDBY_MA) : standbySingle;
+    cfg.onMa[i] = (i < onList.size()) ? (onList[i] | DEFAULT_ON_MA) : onSingle;
+  }
 
   JsonArray offsets = doc["adc_offset"];
   JsonArray counts = doc["counts_per_amp"];
@@ -66,8 +81,10 @@ bool load() {
     }
   }
 
-  // Plausibilität: onMa muss über standbyMa liegen (Hysterese)
-  if (cfg.onMa <= cfg.standbyMa) cfg.onMa = cfg.standbyMa + 10;
+  // Plausibilität je Steckdose: onMa muss über standbyMa liegen (Hysterese)
+  for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    if (cfg.onMa[i] <= cfg.standbyMa[i]) cfg.onMa[i] = cfg.standbyMa[i] + 10;
+  }
   if (cfg.timeoutS < 10) cfg.timeoutS = 10;
   return true;
 }
@@ -77,13 +94,15 @@ bool save() {
   doc["ssid"] = cfg.ssid;
   doc["pass"] = cfg.pass;
   doc["token"] = cfg.apiToken;
-  doc["standby_ma"] = cfg.standbyMa;
-  doc["on_ma"] = cfg.onMa;
   doc["timeout_s"] = cfg.timeoutS;
 
+  JsonArray standby = doc["standby_ma"].to<JsonArray>();
+  JsonArray on = doc["on_ma"].to<JsonArray>();
   JsonArray offsets = doc["adc_offset"].to<JsonArray>();
   JsonArray counts = doc["counts_per_amp"].to<JsonArray>();
   for (uint8_t i = 0; i < SOCKET_COUNT; i++) {
+    standby.add(cfg.standbyMa[i]);
+    on.add(cfg.onMa[i]);
     offsets.add(cfg.adcOffset[i]);
     counts.add(cfg.countsPerAmp[i]);
   }

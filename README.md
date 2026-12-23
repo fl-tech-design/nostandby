@@ -16,8 +16,8 @@ Betriebs-Schwelle), läuft die Steckdose normal weiter (Hysterese).
 nostandby/
 ├── firmware/          ESP8266-Firmware (PlatformIO, board = d1_mini)
 │   └── README.md      Verdrahtung, Pin-Tabelle, Bring-up, API
-├── app/               Flutter-App (Android + Linux-Desktop)
-│   └── README.md      Bauen, Testen, WLAN-Einrichtung
+├── app/               Flutter-App (Android, Linux-Desktop, iOS vorbereitet)
+│   └── README.md      Bauen (APK + iOS), Testen, WLAN-Einrichtung
 └── legacy/            alte Kivy/Tkinter-App + alte .ino (nur Archiv)
 ```
 
@@ -35,6 +35,9 @@ flutter run -d linux
 
 # App als APK bauen
 flutter build apk --release
+
+# iOS bauen – nur auf macOS (Xcode 15+), Anleitung: app/README.md → "iOS"
+flutter build ios --release --no-codesign
 ```
 
 ## WLAN-Einrichtung (Provisioning)

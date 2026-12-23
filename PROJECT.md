@@ -99,6 +99,14 @@ kennt die Plattform `ios`, `analysis_options.yaml` schließt `ios/**` aus (wie
 `android/**`, `linux/**`). Kein Versions-Bump – nur Plattformdateien, kein
 Dart-Code geändert.
 
+**Bauanleitung iOS:** `app/README.md` → „iOS (iPhone/iPad)": Xcode **≥ 15**,
+`flutter pub get`, `flutter build ios --release --no-codesign`; für ein echtes
+Gerät Team in Xcode wählen (`open ios/Runner.xcworkspace`), beim ersten Start
+„Lokales Netzwerk" erlauben. Kein `Podfile` nötig (Swift Package Manager, alle
+Plugins liefern `Package.swift`), Version kommt aus `pubspec.yaml`. Ein
+macOS-CI-Job ist bewusst **nicht** eingerichtet (nicht Priorität) – ein
+iOS-Build wurde daher noch nie ausgeführt.
+
 ## Aktueller Stand
 
 | Funktion | Status |
@@ -152,9 +160,10 @@ Dart-Code geändert.
 4. Reichweite: ADC sättigt bei ~5,4 A (20-A-Typ, kein Spannungsteiler).
 5. Messbereich/Auflösung: 31 mA/Count; mit Mittelung ~3 mA. Für feine
    Standby-Erkennung wäre ADS1115 (16 Bit) nötig – liegt auf Eis.
-6. **iOS nur vorbereitet, nicht gebaut (Ticket #7, offen)** – `ios/` existiert,
-   ein Build braucht macOS oder einen macOS-CI-Job (beides noch nicht
-   vorhanden). Offene Punkte daraus:
+6. **iOS vorbereitet und dokumentiert (Ticket #7)** – `ios/` liegt im Repo,
+   Anleitung in `app/README.md` → „iOS (iPhone/iPad)". Ein Build braucht macOS
+   (Xcode ≥ 15); **noch nie ausgeführt** (kein Mac, kein macOS-CI-Job – bewusst
+   zurückgestellt). Offene Punkte:
    a. **UDP-Broadcast** der Discovery (`lib/discovery.dart` → 255.255.255.255:4210)
       erlaubt iOS nur mit dem Apple-Entitlement
       `com.apple.developer.networking.multicast` (Antrag, Wartezeit Wochen).
@@ -165,7 +174,8 @@ Dart-Code geändert.
    c. **QR-Scanner-Knöpfe** sind per `Platform.isAndroid` ausgeblendet
       (`setup_screen.dart`, `devices_screen.dart`) – auf iOS also nicht sichtbar,
       obwohl `mobile_scanner` iOS unterstützt (App-Code-Änderung nötig).
-   d. **iOS-Job in CI/Release** fehlt (`ci.yml`, `release.yml` nur Ubuntu/Android).
+   d. **iOS-Job in CI/Release** fehlt (`ci.yml`, `release.yml` nur Ubuntu/Android) –
+      erst sinnvoll, wenn der Build auf einem Mac grundsätzlich läuft.
 
 ## Build & Flashen
 
@@ -230,7 +240,8 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 ## Backlog (GitHub Issues #1–#10)
 
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
-iOS (#7 – `ios/` vorbereitet 23.12.2026, Build/Test und die Punkte 6a–6d offen),
+iOS (#7 – `ios/` + Bauanleitung in `app/README.md`, iOS-Build noch nie
+ausgeführt; Rest siehe Punkt 6),
 README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
 

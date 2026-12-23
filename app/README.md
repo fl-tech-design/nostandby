@@ -1,7 +1,8 @@
 # NoStandby App (Flutter)
 
 Steuer- und Einrichtungs-App für die NoStandby-Steckdosenleiste.
-Läuft auf **Android** und (zum Testen) auf **Linux-Desktop**.
+Läuft auf **Android** (Produktiv), auf **Linux-Desktop** (zum Testen) und ist
+für **iOS** vorbereitet (Anleitung unten → „iOS (iPhone/iPad)").
 
 ## Starten und testen
 
@@ -64,6 +65,74 @@ cp build/app/outputs/flutter-apk/app-release.apk \
 ```
 
 Auf dem Handy die Datei antippen → „Unbekannte Quellen zulassen" bestätigen.
+
+## iOS (iPhone/iPad) – Bauen auf dem Mac
+
+Das iOS-Projekt liegt fertig im Repo (`ios/`, vorbereitet am 23.12.2026,
+Ticket #7). Bauen geht **nur auf macOS**: unter Linux/Windows kennt die
+Flutter-CLI gar kein `flutter build ios` (dort gibt es nur `apk`, `appbundle`,
+`linux`, `web`, …).
+
+### Voraussetzungen auf dem Mac
+
+| Was | Anforderung |
+|---|---|
+| Xcode | **15.0 oder neuer** – Flutter 3.47.9 verlangt mindestens Xcode 15; einmal öffnen und Zusatzwerkzeuge/Lizenz bestätigen |
+| Flutter | **3.47.9 stable** (gleiche Version wie CI und Entwicklungsumgebung) |
+| CocoaPods | **nicht nötig** – Flutter 3.47 nutzt Swift Package Manager (standardmäßig aktiv), und alle verwendeten Plugins (`mobile_scanner`, `shared_preferences`, `package_info_plus`) bringen ein `Package.swift` mit. Deshalb gibt es auch kein `Podfile` im Repo. |
+| Apple-ID | nur für Installation/Start auf einem echten Gerät (Signierung) |
+
+### Klonen und bauen
+
+```bash
+git clone https://github.com/fl-tech-design/nostandby.git
+cd nostandby/app
+flutter pub get                                    # legt ios/Flutter/Generated.xcconfig + SPM-Paket an
+flutter build ios --release --no-codesign
+```
+
+- `--no-codesign` baut ohne Apple-Konto, die App bleibt unsigniert – gut, um zu
+  prüfen, ob alles übersetzt. Flutter gibt am Ende den Pfad aus
+  (Standard: `build/ios/iphoneos/Runner.app`).
+- Version und Build-Nummer kommen aus `pubspec.yaml` (`0.4.1+10`); ein Bump dort
+  gilt automatisch für Android **und** iOS.
+- Simulator statt Gerät: `flutter build ios --simulator` bzw.
+  `flutter run -d <simulator-id>` (Kamera gibt es dort nicht).
+
+### Auf einem echten iPhone/iPad starten
+
+1. iPhone per Kabel anschließen und in Xcode einmal als vertrauenswürdig
+   bestätigen.
+2. `open ios/Runner.xcworkspace` → Ziel **Runner** → **Signing & Capabilities** →
+   Team (Apple-ID) wählen. Bundle-ID steht im Repo: **`de.fltech.nostandby`**
+   (bei Konflikt z. B. `de.fltech.nostandby.dev`).
+3. `flutter devices` – das iPhone muss auftauchen → `flutter run --release -d <device-id>`.
+4. Beim ersten Start fragt iOS **„Lokales Netzwerk erlauben?"** – erlauben,
+   sonst findet die App die Steckdose nicht.
+
+### Was für iOS schon eingetragen ist (`ios/Runner/Info.plist`)
+
+| Eintrag | Wozu |
+|---|---|
+| `NSLocalNetworkUsageDescription` | iOS-14-Abfrage „Lokales Netzwerk" (Heimnetz-Suche + HTTP) |
+| `NSAppTransportSecurity → NSAllowsLocalNetworking` | HTTP statt HTTPS (Pendant zu `usesCleartextTraffic` bei Android) |
+| `NSBonjourServices` (`_nostandby._tcp`, `_http._tcp`) | Bonjour/mDNS – die Firmware meldet sich als `nostandby.local` |
+| `NSCameraUsageDescription` | QR-Scanner (`mobile_scanner`) |
+
+Anzeigename **NoStandby**, Bundle-ID **`de.fltech.nostandby`**, Mindestversion
+**iOS 15.0**, Swift Package Manager statt CocoaPods.
+
+### Grenzen auf iOS (Stand 23.12.2026)
+
+- **Gerätesuche per UDP-Broadcast** funktioniert auf iOS erst mit dem
+  Apple-Entitlement `com.apple.developer.networking.multicast` (Antrag nötig,
+  Wartezeit Wochen). Bis dahin die Steckdose über **＋ → Von Hand eintragen**
+  (Adresse + API-Token) hinzufügen.
+- **QR-Scanner-Knöpfe** gibt es nur auf Android (`Platform.isAndroid` in
+  `setup_screen.dart` / `devices_screen.dart`); auf iOS SSID und Passwort von
+  Hand eintragen.
+- **App-Icon** ist auf iOS noch das Flutter-Standardlogo (Android nutzt
+  `assets/icon/app_icon.png`).
 
 ## Erster Test: WLAN einrichten
 

@@ -33,6 +33,13 @@ Steuerung über eine Flutter-App im Heimnetz (kein Fernzugriff).
 | LED | 16 | D0 | invertiert |
 | ESP | – | – | MAC `8c:aa:b5:78:22:5f`, 4 MB Flash, IP 192.168.1.225, WLAN yallo_0625527 |
 
+**Stromversorgung:** 5-V-Handyladegerät (auseinandergenommen und in die Leiste
+eingebaut) speist den Wemos D1 Mini direkt über den **5V-Pin**.
+**Es ist kein Stabilisierungs-Kondensator verbaut** (Stand 23.12.2026; wird
+nachgerüstet). Folge: Beim Schalten bricht die 5 V messbar ein, alle drei
+ACS712-Nullpunkte wandern gemeinsam um ~4 Counts (≈ 128 mA scheinbarer Strom) –
+siehe Punkt 1 der bekannten Probleme (Issue #9).
+
 **Mux-Kanäle** (per `muxscan` geprüft): 0–3 = Taster 4/3/1/2 · **4, 6, 7 = ACS712** · 5 = tot (alte Firmware las dort „Sensor 2" → immer 0).
 
 **Taster:** 1–3 = Steckdose 1–3 im **1:1-Mapping** (5 s halten = ein/aus) ·
@@ -131,21 +138,32 @@ iOS-Build wurde daher noch nie ausgeführt.
 | **Release mit firmware.bin + APK** | ✅ seit 23.12.2026: erster Release `fw0.1.4-app0.4.1` mit `nostandby-firmware-0.1.4.bin` + `nostandby-app-0.4.1-build10.apk` ([Release](https://github.com/fl-tech-design/nostandby/releases/tag/fw0.1.4-app0.4.1)) |
 | Messwerte 0 bei Relais AUS | ✅ Firmware 0.1.2 |
 | Standby-Automatik | ✅ 22.12.2026 mit echter Last getestet (Tablet-Ladegerät, Abschaltung bei 100 % Akku) · ⚠️ Impulsladungen des Ladegeräts treiben den Messwert kurz hoch → Timer startet neu; mit `timeout_s = 10` stabil |
-| **Strommessung** | ❌ Sensoren messen denselben Strom (Issue #9) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensoren werden voraussichtlich ersetzt) |
+| **Strommessung** | ⚠️ Verdrahtung in Ordnung, aber **Nullpunkt-Drift**: beim Schalten bricht die 5-V-Versorgung ein, alle drei Nullpunkte wandern gemeinsam (~4 Counts ≈ 128 mA scheinbarer Strom) → die Anzeige besteht überwiegend aus dem Offset-Fehler statt aus Laststrom (Befund 23.12.2026, Issue #9) · **Kondensator an der 5-V-Versorgung fehlt** (wird nachgerüstet) · Sensor-Definition abgeschlossen (#1 geschlossen, Sensortyp nicht weiter verfolgt) |
 | Taster 4 (Pairing/Reset) | ✅ bestätigt = Mux-Kanal 0 |
 | Taster 1–3 → Steckdose 1–3 | ✅ 1:1 festgelegt (Issue #2) · 5-s-Halten-Logik noch nicht mit Last erprobt |
 
 ## Bekannte Probleme / offene Punkte
 
-1. **Sensoren messen denselben Strom (Issue #9)** – *das größte offene Problem*:
-   Tablet am Ladegerät an Steckdose 1 → 91,9 mA. Sobald Steckdose 2/3
-   ebenfalls eingeschaltet sind, zeigen **alle drei Sensoren ~108 mA** –
-   egal, wo die Last hängt. Im `sensormap`-Test stiegen alle drei Kanäle bei
-   **jedem** Relais gleichzeitig. → Die drei ACS712 sitzen offenbar in der
-   gemeinsamen Zuleitung (in Reihe/parallel), nicht in den einzelnen
-   Steckdosenzweigen. **Eine Standby-Erkennung pro Steckdose ist erst nach
-   Korrektur der Verdrahtung möglich** (jeder Sensor in den Zweig seiner
-   Steckdose: Relais → Sensor → Buchse).
+1. **Nullpunkt-Drift / scheinbarer Strom (Issue #9, Befund 23.12.2026)** –
+   *das größte offene Problem, aber **kein** Verdrahtungsfehler*:
+   Die drei ACS712 sitzen korrekt in ihren eigenen Zweigen (je ein Sensor im
+   stromführenden Leiter nach dem Relais, drei getrennte Abgänge von der
+   Zuleitung) – am 23.12.2026 über `/api/status` (mit Token) geprüft.
+   Beleg: Relais 2 (Steckdose **leer**) ein- und wieder ausschalten hob **alle
+   drei** Messwerte um 100–150 mA (Dose 1: 110 → 220 mA, Dose 3: 200 → 350 mA);
+   eine leere Steckdose kann keinen Strom liefern.
+   Ursache: Beim Schalten bricht die **5-V-Versorgung** ein – `raw` aller drei
+   Kanäle fällt gleichzeitig von 849 auf 845 (−4 Counts ≈ −12,5 mV). Die ACS712
+   sind ratiometrisch und wandern gemeinsam. Die Firmware rechnet
+   `RMS = sqrt(mean((sample − offset)²))`, bei reiner Gleichverschiebung ist das
+   genau `|raw − offset|`: 7 Counts × 31,97 = 224 mA (angezeigt 211–226 mA),
+   9 Counts → 288 mA (angezeigt 261–271 mA). **Die Anzeige besteht überwiegend
+   aus dem Offset-Fehler, nicht aus Laststrom** (echte Lasten: 2–3 Counts).
+   Verstärkend: `standby.cpp` führt den Nullpunkt **nur bei Relais AUS** nach
+   (`trackOffset`) – bei eingeschaltetem Relais ist er eingefroren.
+   Lösung: (a) **Kondensator an der 5-V-Versorgung nachrüsten** (Hardware,
+   offen), (b) optional Firmware-Fix: Nullpunkt-Nachführung auch bei Relais EIN.
+   Ein Austausch der Sensoren ist dafür **nicht** nötig.
 2. **Sensor-Typ** (Issue #1, **geschlossen**): Annahme 20 A / 31,97 counts/A
    bleibt bestehen; die Typbestimmung wird nicht weiter verfolgt, weil die
    Stromsensoren voraussichtlich durch ein genaueres Modell ersetzt werden.
@@ -242,8 +260,11 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 iOS (#7 – `ios/` + Bauanleitung in `app/README.md`, iOS-Build noch nie
 ausgeführt; Rest siehe Punkt 6),
-**Sensoren messen denselben Strom (#9)**,
-**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
+**Nullpunkt-Drift / scheinbarer Strom (#9 – Ursache gefunden 23.12.2026,
+siehe Punkt 1: 5-V-Einbruch, kein Verdrahtungsfehler; Kondensator fehlt)**,
+**Standby-Strom je Steckdose per Tastendruck anlernen (#10)**,
+**Hysterese (Standby-/Betriebsschwelle) je Steckdose + technische Werte
+(Rohwert/Nullpunkt/Kalibrierung) aus der Steckdosen-Ansicht entfernen (#11)**.
 
 Geschlossen: **README-Screenshots + Topics (#8, 23.12.2026)** –
 `docs/screenshots/` mit vier App-Aufnahmen (IP-Adresse und API-Token

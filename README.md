@@ -10,6 +10,23 @@ Timer – nach Ablauf (Standard **120 s**) trennt das Relais die Steckdose vom
 Netz. Kommt das Gerät vorher wieder in Betrieb (Strom über der
 Betriebs-Schwelle), läuft die Steckdose normal weiter (Hysterese).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-geraeteliste.png" width="220" alt="Startseite mit Geräteliste"><br>
+      <sub><b>Startseite</b> – Geräteliste, ＋ für Suche, QR oder manuelle Eingabe</sub></td>
+    <td align="center"><img src="docs/screenshots/02-steuerung.png" width="220" alt="Steuerung mit Messwerten"><br>
+      <sub><b>Steuerung</b> – Schalter je Steckdose, Strom/Leistung und Verlauf</sub></td>
+    <td align="center"><img src="docs/screenshots/03-einstellungen.png" width="220" alt="Einstellungen"><br>
+      <sub><b>Einstellungen</b> – Schwellen, Kalibrierung, Versionen, Token</sub></td>
+    <td align="center"><img src="docs/screenshots/04-wlan.png" width="220" alt="WLAN-Einrichtung"><br>
+      <sub><b>WLAN</b> – Heimnetz einrichten, QR-Code vom Router scannen</sub></td>
+  </tr>
+</table>
+
+IP-Adressen und API-Token sind in den Bildern unkenntlich gemacht.
+
 ## Aufbau
 
 ```
@@ -18,6 +35,7 @@ nostandby/
 │   └── README.md      Verdrahtung, Pin-Tabelle, Bring-up, API
 ├── app/               Flutter-App (Android, Linux-Desktop, iOS vorbereitet)
 │   └── README.md      Bauen (APK + iOS), Testen, WLAN-Einrichtung
+├── docs/screenshots/  App-Screenshots für diese README
 └── legacy/            alte Kivy/Tkinter-App + alte .ino (nur Archiv)
 ```
 
@@ -103,5 +121,8 @@ OFF ──(Taste 5 s)──► PROBE (10 s Blindfenster für Einschaltstrom)
   in `app/android/app/src/main/res/mipmap-*`): erstellt mit **Qwen-Image**
   (KI-Bildgenerator), anschließend manuell überarbeitet.
   Details: `app/assets/icon/README.md`.
+- **App-Screenshots** (`docs/screenshots/`, aufgenommen am 23.12.2026 mit der
+  Android-App; IP-Adressen und API-Token unkenntlich gemacht): echte Aufnahmen
+  der App, keine Fremdmaterialien.
 - Alles andere (Code, Doku, Schaltplan-Beschreibungen) stammt aus diesem Projekt
   und steht unter der MIT-Lizenz (siehe `LICENSE`).

@@ -242,8 +242,14 @@ cd app && flutter analyze && flutter test && flutter build apk --release
 Offene Punkte liegen als Issues im Repo (https://github.com/fl-tech-design/nostandby/issues):
 iOS (#7 – `ios/` + Bauanleitung in `app/README.md`, iOS-Build noch nie
 ausgeführt; Rest siehe Punkt 6),
-README/Topics (#8), **Sensoren messen denselben Strom (#9)**,
+**Sensoren messen denselben Strom (#9)**,
 **Standby-Strom je Steckdose per Tastendruck anlernen (#10)**.
+
+Geschlossen: **README-Screenshots + Topics (#8, 23.12.2026)** –
+`docs/screenshots/` mit vier App-Aufnahmen (IP-Adresse und API-Token
+weichgezeichnet), Abschnitt „Screenshots“ + Bildnachweis-Zeile in `README.md`,
+GitHub-Topics `esp8266, platformio, flutter, smart-home`. Kein Versions-Bump
+(nur Doku/Repo-Settings, kein Firmware-/App-Code).
 
 Geschlossen: **GitHub Actions (#5) und Release (#6)** – `ci.yml` (Matrix über
 alle sechs Firmware-Envs + `flutter analyze`/`flutter test`, bei jedem Push)
